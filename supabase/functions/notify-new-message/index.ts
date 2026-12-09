@@ -3,13 +3,15 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const SYSTEM_USER_ID = '00000000-0000-0000-0000-000000000000';
+// Un message plus ancien que ça ne déclenche plus de notification.
+const MAX_AGE_MS = 5 * 60 * 1000;
 
 serve(async (req) => {
   try {
     const payload = await req.json();
-    const record = payload.record;
+    const sent = payload.record;
 
-    if (!record || record.user_id === SYSTEM_USER_ID || record.deleted) {
+    if (!sent?.id) {
       return new Response('ignored', { status: 200 });
     }
 
@@ -17,6 +19,24 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     );
+
+    // Sécurité : on relit le message en base au lieu de croire ce qui a été
+    // envoyé. Un faux message (inexistant ou ancien) est ignoré, et le texte
+    // de la notification vient toujours de la base.
+    const { data: record } = await supabase
+      .from('messages')
+      .select('id, sortie_id, user_id, contenu, media_type, deleted, created_at')
+      .eq('id', sent.id)
+      .maybeSingle();
+
+    if (
+      !record ||
+      Date.now() - new Date(record.created_at).getTime() > MAX_AGE_MS ||
+      record.user_id === SYSTEM_USER_ID ||
+      record.deleted
+    ) {
+      return new Response('ignored', { status: 200 });
+    }
 
     const { data: sortie } = await supabase
       .from('sorties')
