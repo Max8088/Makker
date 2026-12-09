@@ -4,8 +4,10 @@ import {
   RefreshControl, Alert, Image
 } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { useFocusEffect } from '@react-navigation/native';
 import FiltersSheet, { Filters, defaultFilters } from './FiltersSheet';
 import RideDetailScreen from './RideDetailScreen';
+import NotificationsScreen from './NotificationsScreen';
 
 const SPORTS = [
   { id: 'all', label: 'Tous' },
@@ -161,30 +163,78 @@ export default function FeedScreen() {
   const [selectedRide, setSelectedRide] = useState<Sortie | null>(null);
   const [joinedIds, setJoinedIds] = useState<Set<string>>(new Set());
   const [userGenre, setUserGenre] = useState<string>('non_precise');
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [unreadNotifs, setUnreadNotifs] = useState(0);
 
   const fetchSorties = async () => {
-    const { data, error } = await supabase.from('sorties').select('*').order('created_at', { ascending: false });
-    if (!error) setSorties(data || []);
-    setLoading(false);
-    setRefreshing(false);
+    try {
+      const { data, error } = await supabase.from('sorties').select('*').order('created_at', { ascending: false });
+      if (!error) setSorties(data || []);
+    } catch (e) {
+      console.error('Erreur fetchSorties:', e);
+    } finally {
+      // Quoi qu'il arrive (succès, erreur réseau, Supabase en réveil), on sort du loading
+      setLoading(false);
+      setRefreshing(false);
+    }
   };
 
   const fetchJoined = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data } = await supabase.from('participations').select('sortie_id').eq('user_id', user.id);
-    if (data) setJoinedIds(new Set(data.map(p => p.sortie_id)));
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase.from('participations').select('sortie_id').eq('user_id', user.id);
+      if (data) setJoinedIds(new Set(data.map(p => p.sortie_id)));
+    } catch (e) {
+      console.error('Erreur fetchJoined:', e);
+    }
   };
 
   // Récupère le genre de l'utilisateur pour filtrer les sorties incompatibles
   const fetchUserGenre = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data } = await supabase.from('profiles').select('genre').eq('id', user.id).single();
-    if (data?.genre) setUserGenre(data.genre);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase.from('profiles').select('genre').eq('id', user.id).single();
+      if (data?.genre) setUserGenre(data.genre);
+    } catch (e) {
+      console.error('Erreur fetchUserGenre:', e);
+    }
   };
 
-  useEffect(() => { fetchSorties(); fetchJoined(); fetchUserGenre(); }, []);
+  // Compte les notifications non lues (pour le badge de la cloche)
+  const fetchUnreadNotifs = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { count } = await supabase
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('read', false);
+      setUnreadNotifs(count || 0);
+    } catch (e) {
+      console.error('Erreur fetchUnreadNotifs:', e);
+    }
+  };
+
+  useEffect(() => {
+    // Filet de sécurité : si fetchSorties reste bloqué, on sort du loading après 8s
+    const safetyTimeout = setTimeout(() => setLoading(false), 8000);
+
+    fetchSorties().finally(() => clearTimeout(safetyTimeout));
+    fetchJoined();
+    fetchUserGenre();
+    fetchUnreadNotifs();
+
+    return () => clearTimeout(safetyTimeout);
+  }, []);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchUnreadNotifs();
+    }, [])
+  );
 
   const onRefresh = () => { setRefreshing(true); fetchSorties(); fetchJoined(); };
 
@@ -268,6 +318,10 @@ export default function FeedScreen() {
     <RideDetailScreen sortie={selectedRide} onBack={() => { setSelectedRide(null); fetchJoined(); }} />
   );
 
+  if (showNotifications) return (
+    <NotificationsScreen onBack={() => { setShowNotifications(false); fetchUnreadNotifs(); }} />
+  );
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -275,17 +329,31 @@ export default function FeedScreen() {
           <Text style={styles.titleMain}>Makker</Text>
           <Text style={styles.subtitle}>Trouve ta prochaine aventure</Text>
         </View>
-        <TouchableOpacity
-          style={[styles.filterBtn, activeFiltersCount > 0 && styles.filterBtnActive]}
-          onPress={() => setShowFilters(true)}
-        >
-          <Image source={require('../assets/icons/filtre_icon.png')} style={{ width: 42, height: 42 }} resizeMode="contain" />
-          {activeFiltersCount > 0 && (
-            <View style={styles.filterBadge}>
-              <Text style={styles.filterBadgeText}>{activeFiltersCount}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={[styles.bellBtn, unreadNotifs > 0 && styles.filterBtnActive]}
+            onPress={() => setShowNotifications(true)}
+          >
+            <Image source={require('../assets/icons/cloche_icon.png')} style={{ width: 42, height: 42 }} resizeMode="contain" />
+            {unreadNotifs > 0 && (
+              <View style={styles.notifBadge}>
+                <Text style={styles.notifBadgeText}>{unreadNotifs > 9 ? '9+' : unreadNotifs}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.filterBtn, activeFiltersCount > 0 && styles.filterBtnActive]}
+            onPress={() => setShowFilters(true)}
+          >
+            <Image source={require('../assets/icons/filtre_icon.png')} style={{ width: 42, height: 42 }} resizeMode="contain" />
+            {activeFiltersCount > 0 && (
+              <View style={styles.filterBadge}>
+                <Text style={styles.filterBadgeText}>{activeFiltersCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
@@ -357,6 +425,10 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 13, color: '#8888bb', marginTop: 1 },
   filterBtn: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   filterBtnActive: { backgroundColor: '#EEEDFE' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  bellBtn: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  notifBadge: { position: 'absolute', top: -2, right: -2, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: '#e05c3a', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#F4F3FF' },
+  notifBadgeText: { fontSize: 9, fontWeight: '800', color: '#fff' },
   filterBadge: { position: 'absolute', top: -2, right: -2, width: 16, height: 16, borderRadius: 8, backgroundColor: '#610230', alignItems: 'center', justifyContent: 'center' },
   filterBadgeText: { fontSize: 9, fontWeight: '700', color: '#fff' },
   filtersRow: { maxHeight: 44, marginBottom: 0 },

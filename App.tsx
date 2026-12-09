@@ -145,24 +145,59 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Vérifie la session existante au démarrage
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      setIsLoggedIn(!!session);
-      if (session?.user) {
-        await checkOnboarding(session.user.id);
-        await checkUnreadConversations();
-        await registerPushToken(session.user.id);
+    let isMounted = true;
+
+    // Sécurité absolue : si rien ne s'est résolu après 8s, on sort du loading
+    const safetyTimeout = setTimeout(() => {
+      if (isMounted) {
+        console.warn('Timeout de sécurité déclenché sur le splash screen');
+        setLoading(false);
       }
-      setLoading(false);
-    });
+    }, 8000);
+
+    // Vérifie la session existante au démarrage
+    supabase.auth.getSession()
+      .then(async ({ data: { session } }) => {
+        if (!isMounted) return;
+        setIsLoggedIn(!!session);
+        setLoading(false); // on sort du splash dès que la session est connue
+
+        if (session?.user) {
+          // Ces appels enrichissent l'état APRÈS la sortie du splash,
+          // ils ne doivent plus jamais bloquer l'affichage
+          try {
+            await checkOnboarding(session.user.id);
+          } catch (e) {
+            console.error('Erreur checkOnboarding:', e);
+          }
+          try {
+            await checkUnreadConversations();
+          } catch (e) {
+            console.error('Erreur checkUnreadConversations:', e);
+          }
+          try {
+            await registerPushToken(session.user.id);
+          } catch (e) {
+            console.error('Erreur registerPushToken:', e);
+          }
+        }
+      })
+      .catch((e) => {
+        console.error('Erreur getSession:', e);
+        if (isMounted) setLoading(false);
+      })
+      .finally(() => {
+        clearTimeout(safetyTimeout);
+      });
 
     // Écoute les changements d'état d'authentification
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!isMounted) return;
       setIsLoggedIn(!!session);
       if (session?.user) {
-        await checkOnboarding(session.user.id);
-        await checkUnreadConversations();
-        await registerPushToken(session.user.id);
+        try { await checkOnboarding(session.user.id); } catch (e) { console.error('Erreur checkOnboarding:', e); }
+        try { await checkUnreadConversations(); } catch (e) { console.error('Erreur checkUnreadConversations:', e); }
+        try { await registerPushToken(session.user.id); } catch (e) { console.error('Erreur registerPushToken:', e); }
       }
     });
 
@@ -172,6 +207,8 @@ export default function App() {
     });
 
     return () => {
+      isMounted = false;
+      clearTimeout(safetyTimeout);
       subscription.unsubscribe();
       foregroundSub.remove();
     };

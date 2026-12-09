@@ -60,7 +60,15 @@ export default function ProfileScreen({ onForceOnboarding }: { onForceOnboarding
   const [showAdmin, setShowAdmin] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
-  useEffect(() => { fetchProfile(); fetchSorties(); }, []);
+  useEffect(() => {
+    // Filet de sécurité : sortie du loading après 8s même si tout échoue
+    const safetyTimeout = setTimeout(() => setLoading(false), 8000);
+
+    fetchProfile().finally(() => clearTimeout(safetyTimeout));
+    fetchSorties();
+
+    return () => clearTimeout(safetyTimeout);
+  }, []);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -70,18 +78,25 @@ export default function ProfileScreen({ onForceOnboarding }: { onForceOnboarding
   );
 
   const fetchProfile = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single();
-    if (data) {
-      setProfile(data);
-      setSportPrincipal(data.sport_principal || 'route');
-      setIsAdmin(data.is_admin === true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+      if (data) {
+        setProfile(data);
+        setSportPrincipal(data.sport_principal || 'route');
+        setIsAdmin(data.is_admin === true);
+      }
+    } catch (e) {
+      console.error('Erreur fetchProfile:', e);
+    } finally {
+      // Dans TOUS les cas (pas d'user, erreur, succès), on sort du loading
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const fetchSorties = async () => {
+    try {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     const { data } = await supabase
@@ -101,6 +116,9 @@ export default function ProfileScreen({ onForceOnboarding }: { onForceOnboarding
 
     const sorted = (data || []).sort((a, b) => toDate(a.date_sortie) - toDate(b.date_sortie));
     setSorties(sorted);
+    } catch (e) {
+      console.error('Erreur fetchSorties:', e);
+    }
   };
 
   const saveProfile = async () => {
