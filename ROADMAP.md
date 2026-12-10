@@ -70,7 +70,7 @@ _Dernière mise à jour : 10/12/2026_
 | Étape 3 bis. Partage de l'affiche en story Instagram (demande un nouveau build), « Changer la photo » (demande une colonne en base), page web par sortie | moyen |
 | Étape 4. Messages (codé, PR à valider) | moyen |
 | Étape 5. Profil : le mien, celui des autres, réglages, notifications (codé, PR à valider) | moyen |
-| Étape 5 bis. Messages privés ouverts à tous : migration `20261210000500_messages_prives.sql` à appliquer (accord de Maxime) | petit |
+| ~~Étape 5 bis. Messages privés sans système de partenaires : migration `20261210000500_messages_prives.sql`~~ (appliquée par Maxime le 10/12/2026) | ~~petit~~ |
 | Étape 5 ter. Fiabilité : l'organisateur confirme qui était là après la sortie (rien ne s'affiche avant) | moyen |
 | Étape 6. Carte : Google Maps en style nuit (compte Google Cloud à créer par Maxime) | moyen |
 | Plus tard : le tracé du parcours (GPX) sur la carte et la fiche | gros |
@@ -110,6 +110,8 @@ _Dernière mise à jour : 10/12/2026_
 - 10/12/2026 : pas de système d'amis en V1. Le profil public propose « Envoyer un message ».
   La fiabilité ne s'affiche qu'à partir de 3 sorties et si elle atteint 80 %.
 - 10/12/2026 : l'affiche partagée montre le niveau et un lien court ou un QR code vers la sortie.
+- 10/12/2026 : on peut écrire en privé à quelqu'un avec qui on a une sortie en commun, à
+  l'organisateur d'une sortie à venir ou à quelqu'un qui nous a déjà écrit, sauf blocage.
 - 10/12/2026 : le profil public ne montre que le prénom, la ville et les sorties à venir. Les lieux
   de départ habituels ne sont pas affichés, pour qu'on ne devine pas où la personne habite.
 - 10/12/2026 : la carte passera à Google Maps (Maxime crée le compte Google Cloud lui-même).
