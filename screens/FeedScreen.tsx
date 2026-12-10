@@ -18,7 +18,7 @@ import { correspond, defaultFilters, nombreFiltres, visiblePour, type Filters } 
 import { PHOTO_ACCUEIL, photoDeSortie } from '../lib/photos';
 import { LISTE_SPORTS, SPORTS, avecDelai, chargerSorties, rejoindre, titreJour, type SortieAffichee } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
-import { MARGE, MARQUE, creerStyles, useAmbiance, useCouleurs } from '../theme';
+import { MARGE, creerStyles, useAmbiance, useCouleurs } from '../theme';
 import FiltersSheet from './FiltersSheet';
 import NotificationsScreen from './NotificationsScreen';
 import RideDetailScreen from './RideDetailScreen';
@@ -133,7 +133,7 @@ export default function FeedScreen() {
 
   const aucune = statut === 'pret' && visibles.length === 0;
   const photo = affiche ? photoDeSortie(affiche) : aucune ? PHOTO_ACCUEIL : null;
-  const hautClair = photo && photoAffichee ? !!photo.hautClair : !c.sombre;
+  const hautClair = photo ? !!photo.hautClair && (photoAffichee || !c.sombre) : !c.sombre;
   const enFondClair = defile ? !c.sombre : hautClair;
 
   const actions = (
@@ -155,7 +155,7 @@ export default function FeedScreen() {
     <View>
       {affiche ? (
         <AfficheSortie
-          sortie={affiche} moi={moi} largeur={largeur} hauteurPhoto={hauteurPhoto}
+          sortie={affiche} moi={moi} largeur={largeur} hauteurPhoto={hauteurPhoto} haut={haut}
           enCours={inscription === affiche.id} onOuvrir={() => setOuverte(affiche)} onRejoindre={() => jeViens(affiche)}
           onPhotoAffichee={setPhotoAffichee}
         />
@@ -173,7 +173,6 @@ export default function FeedScreen() {
       ) : (
         <View style={{ height: haut + 64 }} />
       )}
-      {photo && !photo.hautClair && <View style={[styles.voile, { height: haut }]} pointerEvents="none" />}
       {actions}
 
       {statut === 'chargement' && <Squelette largeur={largeur} />}
@@ -274,7 +273,6 @@ const useStyles = creerStyles(c => StyleSheet.create({
   actions: { position: 'absolute', left: MARGE, right: MARGE, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   actionsDroite: { flexDirection: 'row', gap: 10 },
   logo: { width: 42, height: 42, borderRadius: 11 },
-  voile: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: MARQUE.voile },
   bandeHaut: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: c.fond },
   puces: { paddingHorizontal: MARGE, paddingTop: 16, paddingBottom: 4, gap: 8 },
   jour: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: MARGE, paddingTop: 18, paddingBottom: 6 },

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
 import { adressePhoto, type Photo } from '../lib/photos';
 import { infosSport } from '../lib/sorties';
-import { useCouleurs } from '../theme';
+import { MARQUE, useCouleurs } from '../theme';
 import Icone from './ui/Icone';
 
 type Props = {
@@ -29,7 +29,7 @@ export default function PhotoCadree({ photo, largeur, hauteur, mini, sport, onAf
 
   let cadrage = null;
   if (photo) {
-    const l = Math.max(largeur, hauteur * photo.ratio) * (mini ? photo.zoomMini : 1);
+    const l = Math.max(largeur, hauteur * photo.ratio) * ((mini ? photo.zoomMini : photo.zoom) ?? 1);
     const h = l / photo.ratio;
     const borne = (v: number, min: number) => Math.min(0, Math.max(min, v));
     cadrage = {
@@ -45,6 +45,24 @@ export default function PhotoCadree({ photo, largeur, hauteur, mini, sport, onAf
       {adresse && !echec && (
         <Image source={{ uri: adresse }} style={cadrage} onLoad={() => onAffichee?.(true)} onError={() => setEchec(true)} accessibilityIgnoresInvertColors />
       )}
+    </View>
+  );
+}
+
+type PropsEntete = Omit<Props, 'mini' | 'style'> & {
+  /** Hauteur réservée à l'heure et à la batterie, en haut de l'iPhone. */
+  haut: number;
+};
+
+/**
+ * Photo en tête d'écran. Si son haut est clair et calme, elle monte jusqu'en haut.
+ * Sinon elle commence sous l'heure, sur une bande navy : l'heure reste toujours lisible.
+ */
+export function PhotoEntete({ haut, ...props }: PropsEntete) {
+  if (!props.photo || props.photo.hautClair) return <PhotoCadree {...props} />;
+  return (
+    <View style={{ backgroundColor: MARQUE.navy, paddingTop: haut }}>
+      <PhotoCadree {...props} hauteur={props.hauteur - haut} />
     </View>
   );
 }

@@ -5,7 +5,7 @@ import { photoDeSortie } from '../lib/photos';
 import { MARGE, MARQUE, creerStyles } from '../theme';
 import { PileAvatars } from './Avatars';
 import Niveau from './Niveau';
-import PhotoCadree from './PhotoCadree';
+import { PhotoEntete } from './PhotoCadree';
 import Bouton from './ui/Bouton';
 import Icone from './ui/Icone';
 import Texte from './ui/Texte';
@@ -15,6 +15,7 @@ type Props = {
   moi: string | null;
   largeur: number;
   hauteurPhoto: number;
+  haut: number;
   enCours?: boolean;
   onOuvrir: () => void;
   onRejoindre: () => void;
@@ -22,7 +23,7 @@ type Props = {
 };
 
 /** La prochaine sortie, en grand. */
-export default function AfficheSortie({ sortie, moi, largeur, hauteurPhoto, enCours, onOuvrir, onRejoindre, onPhotoAffichee }: Props) {
+export default function AfficheSortie({ sortie, moi, largeur, hauteurPhoto, haut, enCours, onOuvrir, onRejoindre, onPhotoAffichee }: Props) {
   const styles = useStyles();
   const etat = etatSortie(sortie, moi);
   const quand = titreAffiche(sortie.debut);
@@ -33,7 +34,7 @@ export default function AfficheSortie({ sortie, moi, largeur, hauteurPhoto, enCo
         accessibilityRole="button"
         accessibilityLabel={`${quand}. ${titreSortie(sortie)}. ${resume(sortie)}. ${places(sortie)}`}
       >
-        <PhotoCadree photo={photoDeSortie(sortie)} sport={sortie.sport} largeur={largeur} hauteur={hauteurPhoto} onAffichee={onPhotoAffichee} />
+        <PhotoEntete photo={photoDeSortie(sortie)} sport={sortie.sport} largeur={largeur} hauteur={hauteurPhoto} haut={haut} onAffichee={onPhotoAffichee} />
         <View style={styles.bandeau}>
           <Texte variante="affiche" couleur="surAccent" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{quand}</Texte>
           <Texte variante="corpsFort" couleur="surAccent" numberOfLines={2} style={styles.titre}>{titreSortie(sortie)}</Texte>

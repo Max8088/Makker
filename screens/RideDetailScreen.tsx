@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '../components/Avatars';
 import BarreEtat from '../components/BarreEtat';
 import { useBarreMasquee } from '../components/BarreOnglets';
-import PhotoCadree from '../components/PhotoCadree';
+import { PhotoEntete } from '../components/PhotoCadree';
 import SwipeBack from '../components/SwipeBack';
 import Bouton from '../components/ui/Bouton';
 import BoutonRond from '../components/ui/BoutonRond';
@@ -139,7 +139,7 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
   return (
     <SwipeBack onSwipeBack={onBack}>
       <View style={styles.page}>
-        <BarreEtat surFondClair={photoAffichee && !defile ? !!photo?.hautClair : !c.sombre} />
+        <BarreEtat surFondClair={defile || !photo ? !c.sombre : !!photo.hautClair && (photoAffichee || !c.sombre)} />
         <ScrollView
           contentContainerStyle={{ paddingBottom: 128 + bas }} bounces={false} scrollEventThrottle={32}
           onScroll={e => {
@@ -147,8 +147,7 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
             if (passe !== defile) setDefile(passe);
           }}
         >
-          <PhotoCadree photo={photo} sport={sortie.sport} largeur={largeur} hauteur={hauteurPhoto} onAffichee={setPhotoAffichee} />
-          {!photo?.hautClair && <View style={[styles.voile, { height: haut }]} pointerEvents="none" />}
+          <PhotoEntete photo={photo} sport={sortie.sport} largeur={largeur} hauteur={hauteurPhoto} haut={haut} onAffichee={setPhotoAffichee} />
 
           <View style={styles.bandeau}>
             <View style={styles.sport}>
@@ -286,7 +285,6 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
 
 const useStyles = creerStyles(c => StyleSheet.create({
   page: { flex: 1, backgroundColor: c.fond },
-  voile: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: MARQUE.voile },
   actions: { position: 'absolute', left: MARGE, right: MARGE, flexDirection: 'row', justifyContent: 'space-between' },
   barreHaut: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, backgroundColor: c.fond, borderBottomWidth: 1, borderBottomColor: c.filet },
   barreBouton: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },

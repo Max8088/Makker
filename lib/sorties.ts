@@ -83,9 +83,9 @@ export const dateComplete = (d: Date) =>
 const estVelo = (sport: string) => sport === 'route' || sport === 'vtt';
 const majuscule = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 
-/** Retire le sport répété au début du titre (« VTT - Balade à Miribel ») : l'icône le dit déjà. */
+/** Retire le sport répété au début du titre (« VTT - Balade à Miribel ») et remplace les tirets par des virgules. */
 export const titreSortie = (s: Pick<Sortie, 'titre'>) =>
-  majuscule((s.titre || '').trim().replace(/^(route|vtt|trail|running)\s*[-–:]\s*/i, '')).replace(/'/g, '’') || 'Sortie';
+  majuscule((s.titre || '').trim().replace(/^(route|vtt|trail|running)\s*[-–:]\s*/i, '')).replace(/\s+[-–]\s+/g, ', ').replace(/'/g, '’') || 'Sortie';
 
 export type Chiffre = { valeur: string; unite: string; nom: string };
 
