@@ -106,7 +106,7 @@ export default function SwipeBack({ onSwipeBack, children }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent' },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: '#000',
     zIndex: 0,
   },

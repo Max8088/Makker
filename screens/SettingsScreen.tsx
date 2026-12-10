@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../lib/supabase';
+import { envoyerFichier } from '../lib/upload';
 import SwipeBack from '../components/SwipeBack';
 
 const SPORTS = [
@@ -81,11 +82,7 @@ export default function SettingsScreen({ onBack, onLogout, onRestartOnboarding }
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       const fileName = `${user.id}-${Date.now()}.${ext}`;
-      const formData = new FormData();
-      formData.append('file', { uri, name: fileName, type: `image/${ext === 'jpg' ? 'jpeg' : ext}` } as any);
-      const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, formData, { contentType: 'multipart/form-data', upsert: true });
-      if (uploadError) throw uploadError;
-      const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(fileName);
+      const publicUrl = await envoyerFichier('avatars', fileName, uri, `image/${ext === 'jpg' ? 'jpeg' : ext}`);
       await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', user.id);
       setAvatarUrl(publicUrl);
       Alert.alert('Photo mise à jour ! ✅', '');
