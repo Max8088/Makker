@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { View, Image, ActivityIndicator, Text, Platform } from 'react-native';
+import { View, Image, ActivityIndicator, Platform } from 'react-native';
+import { useFonts } from 'expo-font';
+import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import FeedScreen from './screens/FeedScreen';
@@ -11,15 +16,20 @@ import MessagesScreen from './screens/MessagesScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import AuthScreen from './screens/AuthScreen';
 import OnboardingScreen from './screens/OnboardingScreen';
+import BarreOnglets from './components/BarreOnglets';
+import { FournisseurTheme, MARQUE } from './theme';
 import { supabase } from './lib/supabase';
 
 const Tab = createBottomTabNavigator();
 
-const ICONS = {
-  Feed: require('./assets/icons/feed_icon.png'),
-  Map: require('./assets/icons/map_icon.png'),
-  Messages: require('./assets/icons/message_icon.png'),
-  Profile: require('./assets/icons/profil_icon.png'),
+const POLICES_APP = {
+  SpaceGrotesk_700Bold,
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  MakkerIcones: require('./assets/fonts/MakkerIcones.ttf'),
+  MakkerIconesGras: require('./assets/fonts/MakkerIconesGras.ttf'),
+  MakkerIconesPlein: require('./assets/fonts/MakkerIconesPlein.ttf'),
 };
 
 // ─── Config globale des notifications (affichage quand app au premier plan) ───
@@ -56,7 +66,7 @@ async function registerPushToken(userId: string) {
       name: 'Makker',
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#5B52F0',
+      lightColor: MARQUE.violet,
     });
   }
 
@@ -85,6 +95,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [unreadConversations, setUnreadConversations] = useState(0);
+  const [policesPretes, erreurPolices] = useFonts(POLICES_APP);
 
   const checkOnboarding = async (userId: string) => {
     const { data } = await supabase
@@ -221,8 +232,9 @@ export default function App() {
     return () => clearInterval(interval);
   }, [isLoggedIn, needsOnboarding, checkUnreadConversations]);
 
-  // Écran de chargement pendant la vérification de session
-  if (loading) {
+  // Écran de chargement pendant la vérification de session et le chargement des polices.
+  // Si les polices échouent, l'app s'ouvre quand même, avec celles de l'iPhone.
+  if (loading || (!policesPretes && !erreurPolices)) {
     return (
       <View style={{ flex: 1, backgroundColor: '#F4F3FF', alignItems: 'center', justifyContent: 'center' }}>
         <Image
@@ -230,7 +242,7 @@ export default function App() {
           style={{ width: 80, height: 80, borderRadius: 20, marginBottom: 20 }}
           resizeMode="contain"
         />
-        <ActivityIndicator color="#5B52F0" size="large" />
+        <ActivityIndicator color={MARQUE.violet} size="large" />
       </View>
     );
   }
@@ -242,83 +254,23 @@ export default function App() {
   }
 
   return (
-    <NavigationContainer>
-      <Tab.Navigator
-        screenOptions={({ route }) => ({
-          headerShown: false,
-          tabBarStyle: {
-            backgroundColor: '#fff',
-            borderTopColor: '#DDD8FF',
-            height: 80,
-            paddingBottom: 16,
-            paddingTop: 4,
-          },
-          tabBarActiveTintColor: '#5B52F0',
-          tabBarInactiveTintColor: '#8888bb',
-          tabBarLabelStyle: {
-            fontSize: 11,
-            fontWeight: '600',
-          },
-          tabBarIcon: ({ focused }) => {
-            if (route.name === 'Create') return null;
-            const icon = ICONS[route.name as keyof typeof ICONS];
-            return (
-              <View>
-                <Image
-                  source={icon}
-                  style={{ width: 36, height: 36, opacity: focused ? 1 : 0.5 }}
-                  resizeMode="contain"
-                />
-                {route.name === 'Messages' && unreadConversations > 0 && (
-                  <View style={{
-                    position: 'absolute', top: -2, right: -4,
-                    minWidth: 16, height: 16, borderRadius: 8,
-                    backgroundColor: '#e05c3a', alignItems: 'center', justifyContent: 'center',
-                    paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff',
-                  }}>
-                    <Text style={{ fontSize: 9, fontWeight: '800', color: '#fff' }}>
-                      {unreadConversations > 9 ? '9+' : unreadConversations}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            );
-          },
-        })}
-      >
-        <Tab.Screen name="Feed" component={FeedScreen} options={{ tabBarLabel: 'Feed' }} />
-        <Tab.Screen name="Map" component={MapScreen} options={{ tabBarLabel: 'Map' }} />
-        <Tab.Screen
-          name="Create"
-          component={CreateScreen}
-          options={{
-            tabBarLabel: '',
-            tabBarIcon: () => (
-              <View style={{
-                width: 46, height: 46, borderRadius: 13,
-                backgroundColor: '#5B52F0',
-                alignItems: 'center', justifyContent: 'center',
-                marginBottom: 5,
-                shadowColor: '#5B52F0', shadowOpacity: 0.5,
-                shadowRadius: 10, shadowOffset: { width: 0, height: 4 },
-                elevation: 8,
-              }}>
-                <Image
-                  source={require('./assets/icons/create_icon.png')}
-                  style={{ width: 36, height: 36 }}
-                  resizeMode="contain"
-                />
-              </View>
-            ),
-          }}
-        />
-        <Tab.Screen name="Messages" options={{ tabBarLabel: 'Messages' }}>
-          {() => <MessagesScreen onConversationsUpdated={checkUnreadConversations} />}
-        </Tab.Screen>
-        <Tab.Screen name="Profile" options={{ tabBarLabel: 'Profil' }}>
-          {() => <ProfileScreen onForceOnboarding={() => setNeedsOnboarding(true)} />}
-        </Tab.Screen>
-      </Tab.Navigator>
-    </NavigationContainer>
+    <FournisseurTheme>
+      <NavigationContainer>
+        <Tab.Navigator tabBar={props => <BarreOnglets {...props} />} screenOptions={{ headerShown: false }}>
+          <Tab.Screen name="Feed" component={FeedScreen} options={{ tabBarLabel: 'Sorties' }} />
+          <Tab.Screen name="Map" component={MapScreen} options={{ tabBarLabel: 'Carte' }} />
+          <Tab.Screen name="Create" component={CreateScreen} options={{ tabBarLabel: 'Créer une sortie' }} />
+          <Tab.Screen
+            name="Messages"
+            options={{ tabBarLabel: 'Messages', tabBarBadge: unreadConversations > 0 ? unreadConversations : undefined }}
+          >
+            {() => <MessagesScreen onConversationsUpdated={checkUnreadConversations} />}
+          </Tab.Screen>
+          <Tab.Screen name="Profile" options={{ tabBarLabel: 'Profil' }}>
+            {() => <ProfileScreen onForceOnboarding={() => setNeedsOnboarding(true)} />}
+          </Tab.Screen>
+        </Tab.Navigator>
+      </NavigationContainer>
+    </FournisseurTheme>
   );
 }
