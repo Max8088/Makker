@@ -19,7 +19,7 @@ _Dernière mise à jour : 10/12/2026_
   du 10/12/2026).
 - Sécurité : base protégée le 10/12/2026 (RLS sur les 12 tables, stockage, fonctions de
   notification). Test sur iPhone encore à faire.
-- La page `get-app/` du QR code des flyers renvoie une erreur 404 : corrigée dans la PR #2.
+- La page `get-app/` du QR code des flyers est en ligne depuis le 10/12/2026.
 - Le ping anti-pause de la base est désactivé par GitHub depuis fin octobre (inactivité).
 - Expo : le projet est en SDK 54, la dernière version est le SDK 58.
 - EAS Update est à moitié préparé dans le code local (`expo-updates`, canaux), jamais livré.
@@ -28,7 +28,7 @@ _Dernière mise à jour : 10/12/2026_
 
 | Tâche | Taille |
 |---|---|
-| Merger la PR #2 (page `get-app/`) et scanner un flyer pour vérifier | petit |
+| ~~Mettre en ligne la page `get-app/`~~ (fait le 10/12/2026) ; scanner un flyer pour vérifier | ~~petit~~ |
 | Réactiver le ping anti-pause de la base | petit |
 
 ## 1. Sécurité des données
