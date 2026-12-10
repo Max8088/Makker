@@ -60,7 +60,7 @@ _Dernière mise à jour : 10/12/2026_
 
 | Tâche | Taille |
 |---|---|
-| Valider la direction (couleurs de la charte vs code, maquette d'un écran) | petit |
+| Valider la direction : trois propositions faites le 10/12/2026 (agenda, carte, affiche), images dans `App cyclisme/Maquettes app`. Maxime enverra une consigne plus précise | petit |
 | Fichier de thème unique (couleurs, typo, espacements, rayons) | moyen |
 | Charger Space Grotesk et Inter | petit |
 | Jeu d'icônes cohérent et suppression des emojis (environ 190 lignes) | gros |
