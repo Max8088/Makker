@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import { Marker } from 'react-native-maps';
 import { changerSport, type Brouillon } from '../../lib/brouillon';
 import { chercherLieux, texteLieu, type Lieu } from '../../lib/lieux';
 import { LISTE_SPORTS, SPORTS } from '../../lib/sorties';
 import { RAYONS, creerStyles, useCouleurs } from '../../theme';
+import Carte from '../Carte';
 import Champ from '../ui/Champ';
 import Icone from '../ui/Icone';
 import Texte from '../ui/Texte';
@@ -84,16 +85,14 @@ export default function EtapeLieu({ b, changer, departs }: Props) {
 
       {b.lieu ? (
         <View style={styles.choisi}>
-          <MapView
+          <Carte
             key={`${b.lieu.nom}${b.lieu.detail}`}
             style={styles.carte}
-            userInterfaceStyle={c.sombre ? 'dark' : 'light'}
             initialRegion={{ latitude: b.lieu.latitude, longitude: b.lieu.longitude, latitudeDelta: 0.008, longitudeDelta: 0.008 }}
-            rotateEnabled={false} pitchEnabled={false}
             onPress={e => changer({ ...b, lieu: { ...b.lieu!, ...e.nativeEvent.coordinate } })}
           >
             <Marker coordinate={{ latitude: b.lieu.latitude, longitude: b.lieu.longitude }} pinColor={c.accent} />
-          </MapView>
+          </Carte>
           <View style={styles.rang}>
             <Icone nom="map-pin" taille={22} poids="plein" />
             <View style={{ flex: 1 }}>

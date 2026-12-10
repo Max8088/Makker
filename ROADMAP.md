@@ -72,7 +72,8 @@ _Dernière mise à jour : 10/12/2026_
 | Étape 5. Profil : le mien, celui des autres, réglages, notifications (codé, PR à valider) | moyen |
 | ~~Étape 5 bis. Messages privés sans système de partenaires : migration `20261210000500_messages_prives.sql`~~ (appliquée par Maxime le 10/12/2026) | ~~petit~~ |
 | Étape 5 ter. Fiabilité : l'organisateur confirme qui était là après la sortie (rien ne s'affiche avant) | moyen |
-| Étape 6. Carte : Google Maps en style nuit (compte Google Cloud à créer par Maxime) | moyen |
+| Étape 6. Carte : nouvel écran (codé, PR à valider) | moyen |
+| Étape 6 bis. Plan Google Maps aux couleurs de Makker : style prêt, il manque la clé Google de Maxime, puis un nouveau build | petit |
 | Plus tard : le tracé du parcours (GPX) sur la carte et la fiche | gros |
 
 ## 4. Lancement Android
@@ -98,7 +99,6 @@ _Dernière mise à jour : 10/12/2026_
 | Tâche | Taille |
 |---|---|
 | Notification quand on reçoit un message privé (migration `20261210000600_notification_messages_prives.sql` appliquée par Maxime le 10/12/2026, PR à valider) | moyen |
-| Carte : appliquer les filtres et masquer les sorties passées (aujourd'hui sans effet) | petit |
 
 ## Décisions
 
@@ -110,6 +110,8 @@ _Dernière mise à jour : 10/12/2026_
 - 10/12/2026 : pas de système d'amis en V1. Le profil public propose « Envoyer un message ».
   La fiabilité ne s'affiche qu'à partir de 3 sorties et si elle atteint 80 %.
 - 10/12/2026 : l'affiche partagée montre le niveau et un lien court ou un QR code vers la sortie.
+- 10/12/2026 : blocage au démarrage corrigé dans la 1.1.0 (build 9), envoyée sur TestFlight.
+- 10/12/2026 : la carte ne demande la position que si on touche « Autour de moi ».
 - 10/12/2026 : on peut écrire en privé à quelqu'un avec qui on a une sortie en commun, à
   l'organisateur d'une sortie à venir ou à quelqu'un qui nous a déjà écrit, sauf blocage.
 - 10/12/2026 : le profil public ne montre que le prénom, la ville et les sorties à venir. Les lieux
