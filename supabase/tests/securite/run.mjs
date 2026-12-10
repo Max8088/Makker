@@ -181,6 +181,11 @@ await t('A voit la notification de demande', 'A', `select id from notifications 
 await t('C ne voit pas les notifications de A', 'C', `select id from notifications where user_id = '${U.A}'`, { rows: 0 });
 await t('A marque ses notifications comme lues', 'A', `update notifications set read = true where user_id = '${U.A}'`, { affected: 4 });
 await t('C ne crée pas de fausse notification', 'C', `insert into notifications (user_id, type) values ('${U.A}', 'faux')`, 'error');
+// Colonnes : on ne détourne pas une ligne qu'on a le droit de modifier
+await t("A ne transforme pas la demande de C en partenariat avec D", 'A', `update partnerships set requester_id = '${U.D}', status = 'accepted' where requester_id = '${U.C}' and addressee_id = '${U.A}'`, 'error');
+await t("A ne redirige pas un message privé vers C", 'A', `update direct_messages set receiver_id = '${U.C}' where id = 'd1111111-0000-4000-8000-000000000001'`, 'error');
+await t("B ne déplace pas son message dans le chat de S2", 'B', `update messages set sortie_id = '${S2}' where id = 'a1111111-0000-4000-8000-000000000002'`, 'error');
+await t("A ne réécrit pas le contenu d'une notification", 'A', `update notifications set type = 'faux' where user_id = '${U.A}'`, 'error');
 await t('A accepte la demande de C', 'A', `update partnerships set status = 'accepted', updated_at = now() where requester_id = '${U.C}' and addressee_id = '${U.A}'`, { affected: 1 });
 await t('… C reçoit la notification d\'acceptation', 'C', `select id from notifications where type = 'partner_accepted'`, { rows: 1 });
 await t('B compte les partenaires de A (profil public)', 'B', `select id from partnerships where status = 'accepted' and (requester_id = '${U.A}' or addressee_id = '${U.A}')`, { rows: 2 });

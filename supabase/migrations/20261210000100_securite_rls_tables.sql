@@ -329,6 +329,19 @@ create policy "signalements : suppression par les admins"
   on public.reports for delete to authenticated
   using (private.est_admin());
 
+-- ─── Colonnes modifiables ─────────────────────────────────────────────────────
+
+-- Les règles ci-dessus disent quelles LIGNES un membre peut modifier, pas quelles
+-- COLONNES. Sans cette limite, on pourrait rediriger un message privé vers un
+-- inconnu ou transformer une demande reçue en faux partenariat. On n'autorise que
+-- les colonnes que l'app modifie réellement.
+revoke update on public.messages, public.direct_messages, public.partnerships, public.notifications
+  from anon, authenticated;
+grant update (deleted)            on public.messages        to authenticated;
+grant update (deleted)            on public.direct_messages to authenticated;
+grant update (status, updated_at) on public.partnerships    to authenticated;
+grant update (read, handled)      on public.notifications   to authenticated;
+
 -- ─── Index pour que les règles restent rapides ────────────────────────────────
 
 create index if not exists participations_sortie_user_idx on public.participations (sortie_id, user_id);
