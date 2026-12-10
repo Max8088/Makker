@@ -21,7 +21,8 @@ _Dernière mise à jour : 10/12/2026_
   notification). Test sur iPhone encore à faire.
 - La page `get-app/` du QR code des flyers est en ligne depuis le 10/12/2026.
 - Le ping anti-pause de la base est désactivé par GitHub depuis fin octobre (inactivité).
-- Expo : le projet est en SDK 54, la dernière version est le SDK 58.
+- Expo : le projet passe du SDK 54 au SDK 58 dans la PR `claude/expo-sdk-58` (pas encore testé
+  sur iPhone ni livré). L'app demande désormais iOS 16.4 au minimum.
 - EAS Update est à moitié préparé dans le code local (`expo-updates`, canaux), jamais livré.
 
 ## Urgent (hors priorités)
@@ -49,8 +50,9 @@ _Dernière mise à jour : 10/12/2026_
 | Relire et merger la PR de sauvegarde du code local | petit |
 | ~~Versionner le schéma actuel de la base dans `supabase/migrations/`~~ (fait) | ~~moyen~~ |
 | Ajouter les clés étrangères manquantes (supprimer une sortie laisse ses messages en base) | petit |
-| Exclure `supabase/functions/` de la vérification TypeScript de l'app | petit |
-| Monter Expo du SDK 54 au SDK 58, un SDK à la fois | gros |
+| ~~Exclure `supabase/functions/` de la vérification TypeScript de l'app~~ (fait) | ~~petit~~ |
+| ~~Monter Expo du SDK 54 au SDK 58, un SDK à la fois~~ (fait le 10/12/2026, à tester sur iPhone) | ~~gros~~ |
+| Sortir le projet de OneDrive : les outils d'Expo 58 n'y compilent plus sur le PC | petit |
 | Build de développement pour l'iPhone de Maxime | moyen |
 
 ## 3. Refonte de l'identité visuelle
@@ -69,6 +71,8 @@ _Dernière mise à jour : 10/12/2026_
 |---|---|
 | Compte Google Play Console (Maxime) | petit |
 | Premier build Android et contrôle sur émulateur | moyen |
+| Remplacer l'icône Android provisoire (grille d'exemple d'Expo) | petit |
+| Clé Google Maps pour la carte Android | petit |
 | Première mise en ligne manuelle dans la Play Console | moyen |
 | Brancher la page `get-app/` sur le Play Store | petit |
 
@@ -84,10 +88,14 @@ _Dernière mise à jour : 10/12/2026_
 | Tâche | Taille |
 |---|---|
 | Livrer partenaires, messages privés et notifications (déjà codés, à tester puis builder) | moyen |
+| Carte : appliquer les filtres et masquer les sorties passées (aujourd'hui sans effet) | petit |
 | Messages privés en temps réel : ajouter `direct_messages` à la publication Realtime | petit |
 
 ## Décisions
 
+- 10/12/2026 : l'écran de lancement affiche le logo Makker sur fond clair, à la place de la
+  grille d'exemple d'Expo (choix de Claude, à confirmer par Maxime pendant le test).
+- 10/12/2026 : quatre flyers validés par Maxime, un par public (vélo, Lyon, dimanche, running).
 - 10/12/2026 : une faille de sécurité n'est jamais décrite dans le dépôt avant d'être corrigée
   en production, car le dépôt GitHub est public.
 - 10/12/2026 : les partenariats acceptés sont visibles par tous les membres connectés (le
