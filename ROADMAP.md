@@ -31,6 +31,7 @@ _Dernière mise à jour : 10/12/2026_
 |---|---|
 | ~~Mettre en ligne la page `get-app/`~~ (fait le 10/12/2026) ; scanner un flyer pour vérifier | ~~petit~~ |
 | Réactiver le ping anti-pause de la base | petit |
+| **Avant d'annoncer l'app** : supprimer les sorties de test à venir (9, jusqu'au 30/12/2026). Maxime s'en occupe | petit |
 
 ## 1. Sécurité des données
 
@@ -99,6 +100,8 @@ _Dernière mise à jour : 10/12/2026_
 
 ## Décisions
 
+- 10/12/2026 : les sorties de test restent en base pendant la refonte, pour vérifier les écrans.
+  Maxime les retire quand les premiers utilisateurs arrivent.
 - 10/12/2026 : refonte dans l'ordre système, Sorties et fiche, Créer, Messages, Profil, Carte.
   Les PR vont dans `claude/refonte-design`, pas dans `main` : `main` reste publiable à tout
   moment. Une seule PR finale ira de `claude/refonte-design` vers `main`.
