@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, Keyboard, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { brouillonDepuis, ceQuiManque, depart, ligneEnBase, nouveauBrouillon, texteHeure, type Brouillon } from '../../lib/brouillon';
 import { derniersDeparts, texteLieu, type Lieu } from '../../lib/lieux';
@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { MARGE, RAYONS, TOUCHE, creerStyles } from '../../theme';
 import PhotoCadree from '../PhotoCadree';
 import Bouton from '../ui/Bouton';
+import FormulaireDefilant from '../ui/FormulaireDefilant';
 import Icone from '../ui/Icone';
 import Texte from '../ui/Texte';
 import EtapeDetails from './EtapeDetails';
@@ -33,7 +34,6 @@ export default function AssistantSortie({ sortie, onFermer, onEnregistree }: Pro
   const [etape, setEtape] = useState(0);
   const [envoi, setEnvoi] = useState(false);
   const [departs, setDeparts] = useState<Lieu[]>([]);
-  const defilement = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const touche = useRef(false);
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export default function AssistantSortie({ sortie, onFermer, onEnregistree }: Pro
   }, [sortie]);
 
   const changer = (x: Brouillon) => { touche.current = true; setB(x); };
-  const aller = (n: number) => { setEtape(n); defilement.current?.scrollTo({ y: 0, animated: false }); };
+  const aller = (n: number) => { Keyboard.dismiss(); setEtape(n); };
 
   const enregistrer = async () => {
     const incomplete = [0, 1, 2].find(n => ceQuiManque(b, n));
@@ -94,8 +94,8 @@ export default function AssistantSortie({ sortie, onFermer, onEnregistree }: Pro
   const derniere = etape === 2;
   const d = depart(b);
 
-  return (
-    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+  const entete = (
+    <>
       <View style={[styles.entete, { paddingTop: haut + 4 }]}>
         <Pressable style={styles.fermer} onPress={etape > 0 && !sortie ? () => aller(etape - 1) : onFermer} accessibilityRole="button" accessibilityLabel={etape > 0 && !sortie ? 'Étape précédente' : 'Fermer'}>
           <Icone nom={etape > 0 && !sortie ? 'arrow-left' : 'x'} taille={22} poids="gras" />
@@ -114,45 +114,48 @@ export default function AssistantSortie({ sortie, onFermer, onEnregistree }: Pro
           );
         })}
       </View>
+    </>
+  );
 
-      <ScrollView ref={defilement} contentContainerStyle={styles.contenu} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        {etape > 0 && b.lieu && (
-          <Pressable style={styles.resume} onPress={() => aller(0)} accessibilityRole="button" accessibilityLabel={`${SPORTS[b.sport].nomLong}, ${texteLieu(b.lieu)}. Modifier`}>
-            {etape === 1 && (
-              <PhotoCadree photo={photoDeSortie({ id: sortie?.id ?? '', sport: b.sport, titre: '', lieu: texteLieu(b.lieu), lieu_rencontre: '' })} sport={b.sport} largeur={largeur - MARGE * 2} hauteur={128} />
-            )}
-            <View style={styles.resumeTexte}>
-              <Icone nom={SPORTS[b.sport].icone} taille={26} poids="gras" />
-              <View style={{ flex: 1 }}>
-                <Texte variante="nom" numberOfLines={1}>{texteLieu(b.lieu)}</Texte>
-                <Texte variante="petit" couleur="texteDoux">{SPORTS[b.sport].nomLong}{etape === 2 && d ? `, ${titreJour(d).toLowerCase()} à ${texteHeure(b.minutes)}` : ''}</Texte>
-              </View>
-              <Icone nom="pencil-simple" taille={21} />
+  const pied = (
+    <View style={[styles.pied, { paddingBottom: Math.max(bas, 16) }]}>
+      {manque && <Texte variante="detail" couleur="texteDoux" style={styles.manque}>{manque}</Texte>}
+      {sortie ? (
+        <View style={styles.rang}>
+          <Bouton titre="Enregistrer" style={{ flex: 1 }} desactive={!!manque} enCours={envoi} onPress={enregistrer} />
+          {!derniere && <Bouton titre="Suite" genre="discret" desactive={!!manque} onPress={() => aller(etape + 1)} />}
+        </View>
+      ) : (
+        <Bouton titre={derniere ? 'Publier ma sortie' : 'Continuer'} desactive={!!manque} enCours={envoi} onPress={derniere ? enregistrer : () => aller(etape + 1)} />
+      )}
+    </View>
+  );
+
+  return (
+    <FormulaireDefilant entete={entete} pied={pied} page={etape}>
+      {etape > 0 && b.lieu && (
+        <Pressable style={styles.resume} onPress={() => aller(0)} accessibilityRole="button" accessibilityLabel={`${SPORTS[b.sport].nomLong}, ${texteLieu(b.lieu)}. Modifier`}>
+          {etape === 1 && (
+            <PhotoCadree photo={photoDeSortie({ id: sortie?.id ?? '', sport: b.sport, titre: '', lieu: texteLieu(b.lieu), lieu_rencontre: '' })} sport={b.sport} largeur={largeur - MARGE * 2} hauteur={128} />
+          )}
+          <View style={styles.resumeTexte}>
+            <Icone nom={SPORTS[b.sport].icone} taille={26} poids="gras" />
+            <View style={{ flex: 1 }}>
+              <Texte variante="nom" numberOfLines={1}>{texteLieu(b.lieu)}</Texte>
+              <Texte variante="petit" couleur="texteDoux">{SPORTS[b.sport].nomLong}{etape === 2 && d ? `, ${titreJour(d).toLowerCase()} à ${texteHeure(b.minutes)}` : ''}</Texte>
             </View>
-          </Pressable>
-        )}
-        {etape === 0 && <EtapeLieu b={b} changer={changer} departs={departs} />}
-        {etape === 1 && <EtapeQuand b={b} changer={changer} />}
-        {etape === 2 && <EtapeDetails b={b} changer={changer} />}
-      </ScrollView>
-
-      <View style={[styles.pied, { paddingBottom: Math.max(bas, 16) }]}>
-        {manque && <Texte variante="detail" couleur="texteDoux" style={styles.manque}>{manque}</Texte>}
-        {sortie ? (
-          <View style={styles.rang}>
-            <Bouton titre="Enregistrer" style={{ flex: 1 }} desactive={!!manque} enCours={envoi} onPress={enregistrer} />
-            {!derniere && <Bouton titre="Suite" genre="discret" desactive={!!manque} onPress={() => aller(etape + 1)} />}
+            <Icone nom="pencil-simple" taille={21} />
           </View>
-        ) : (
-          <Bouton titre={derniere ? 'Publier ma sortie' : 'Continuer'} desactive={!!manque} enCours={envoi} onPress={derniere ? enregistrer : () => aller(etape + 1)} />
-        )}
-      </View>
-    </KeyboardAvoidingView>
+        </Pressable>
+      )}
+      {etape === 0 && <EtapeLieu b={b} changer={changer} departs={departs} />}
+      {etape === 1 && <EtapeQuand b={b} changer={changer} />}
+      {etape === 2 && <EtapeDetails b={b} changer={changer} />}
+    </FormulaireDefilant>
   );
 }
 
 const useStyles = creerStyles(c => StyleSheet.create({
-  page: { flex: 1, backgroundColor: c.fond },
   entete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: MARGE },
   fermer: { width: TOUCHE, height: TOUCHE, borderRadius: TOUCHE / 2, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
   compte: { width: 64, textAlign: 'right' },
@@ -161,7 +164,6 @@ const useStyles = creerStyles(c => StyleSheet.create({
   segment: { height: 5, borderRadius: 3, backgroundColor: c.filet },
   segmentFait: { backgroundColor: c.texte },
   segmentActif: { backgroundColor: c.accent },
-  contenu: { paddingHorizontal: MARGE, paddingTop: 12, paddingBottom: 32, gap: 22 },
   resume: { borderRadius: RAYONS.carte, overflow: 'hidden', backgroundColor: c.surface },
   resumeTexte: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 16, paddingVertical: 13 },
   pied: { paddingHorizontal: MARGE, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.filet, backgroundColor: c.fond, gap: 10 },

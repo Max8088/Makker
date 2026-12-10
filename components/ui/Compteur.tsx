@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { POLICES, RAYONS, TOUCHE, creerStyles, useCouleurs } from '../../theme';
+import { useMontrerChamp } from './FormulaireDefilant';
 import Icone from './Icone';
 import Texte from './Texte';
 
@@ -24,6 +25,8 @@ export default function Compteur({ libelle, valeur, pas, min, max, onChange, tex
   actuelle.current = valeur;
   const minuterie = useRef<ReturnType<typeof setInterval> | null>(null);
   const [saisie, setSaisie] = useState<string | null>(null);
+  const ligne = useRef<React.ComponentRef<typeof View>>(null);
+  const montrer = useMontrerChamp();
 
   const bouger = (sens: 1 | -1) => {
     const v = actuelle.current;
@@ -49,7 +52,7 @@ export default function Compteur({ libelle, valeur, pas, min, max, onChange, tex
   };
 
   return (
-    <View style={styles.ligne}>
+    <View ref={ligne} collapsable={false} style={styles.ligne}>
       <Texte variante="nom" style={{ flex: 1 }}>{libelle}</Texte>
       {bouton(-1)}
       <View style={styles.valeur}>
@@ -63,6 +66,7 @@ export default function Compteur({ libelle, valeur, pas, min, max, onChange, tex
                 setSaisie(n);
                 onChange(Math.min(max, Number(n) || 0));
               }}
+              onFocus={() => montrer(ligne.current)}
               onBlur={() => {
                 if (saisie !== null) onChange(Math.min(max, Math.max(min, Number(saisie) || 0)));
                 setSaisie(null);

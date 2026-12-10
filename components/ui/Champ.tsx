@@ -1,20 +1,24 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { POLICES, RAYONS, TOUCHE, creerStyles, useCouleurs } from '../../theme';
 import type { NomIcone } from '../../theme/icones';
+import { useMontrerChamp } from './FormulaireDefilant';
 import Icone from './Icone';
 
 type Props = TextInputProps & { icone?: NomIcone; onEffacer?: () => void };
 
 /** Champ de saisie. */
-export default function Champ({ icone, onEffacer, style, multiline, ...reste }: Props) {
+export default function Champ({ icone, onEffacer, style, multiline, onFocus, ...reste }: Props) {
   const c = useCouleurs();
   const styles = useStyles();
+  const boite = useRef<React.ComponentRef<typeof View>>(null);
+  const montrer = useMontrerChamp();
   return (
-    <View style={[styles.boite, multiline && styles.haute]}>
+    <View ref={boite} collapsable={false} style={[styles.boite, multiline && styles.haute]}>
       {icone && <Icone nom={icone} taille={21} couleur={c.texteDoux} />}
       <TextInput
         {...reste} multiline={multiline} maxFontSizeMultiplier={1.2}
+        onFocus={e => { montrer(boite.current); onFocus?.(e); }}
         placeholderTextColor={c.texteDoux} selectionColor={c.accent} keyboardAppearance={c.sombre ? 'dark' : 'light'}
         style={[styles.texte, multiline && styles.texteHaut, style]}
       />

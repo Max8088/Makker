@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { changerSport, type Brouillon } from '../../lib/brouillon';
 import { chercherLieux, texteLieu, type Lieu } from '../../lib/lieux';
@@ -19,6 +19,8 @@ export default function EtapeLieu({ b, changer, departs }: Props) {
   const [trouves, setTrouves] = useState<Lieu[] | null>(null);
   const [cherche, setCherche] = useState(false);
   const [echec, setEchec] = useState(false);
+  // Pendant la recherche, il ne reste que le champ et les lieux trouvés : le clavier prend la moitié de l'écran.
+  const [recherche, setRecherche] = useState(false);
   const enCours = useRef<{ minuterie?: ReturnType<typeof setTimeout>; arret?: AbortController }>({});
 
   const annuler = () => {
@@ -53,7 +55,8 @@ export default function EtapeLieu({ b, changer, departs }: Props) {
 
   const choisir = (lieu: Lieu) => {
     annuler();
-    setTexte(''); setTrouves(null); setCherche(false);
+    Keyboard.dismiss();
+    setTexte(''); setTrouves(null); setCherche(false); setRecherche(false);
     changer({ ...b, lieu });
   };
 
@@ -61,8 +64,8 @@ export default function EtapeLieu({ b, changer, departs }: Props) {
 
   return (
     <View style={styles.page}>
-      <Texte variante="titre" accessibilityRole="header">Qu’est-ce qu’on fait ?</Texte>
-      <View style={styles.sports}>
+      {!recherche && <Texte variante="titre" accessibilityRole="header">Qu’est-ce qu’on fait ?</Texte>}
+      {!recherche && <View style={styles.sports}>
         {LISTE_SPORTS.map(s => {
           const actif = b.sport === s;
           return (
@@ -75,9 +78,9 @@ export default function EtapeLieu({ b, changer, departs }: Props) {
             </Pressable>
           );
         })}
-      </View>
+      </View>}
 
-      <Texte variante="titre" accessibilityRole="header" style={styles.suite}>On part d’où ?</Texte>
+      {!recherche && <Texte variante="titre" accessibilityRole="header" style={styles.suite}>On part d’où ?</Texte>}
 
       {b.lieu ? (
         <View style={styles.choisi}>
@@ -107,6 +110,7 @@ export default function EtapeLieu({ b, changer, departs }: Props) {
           <Champ
             icone="magnifying-glass" placeholder="Une gare, un parc, une adresse" value={texte} onChangeText={chercher}
             onEffacer={() => chercher('')} autoCorrect={false} returnKeyType="search"
+            onFocus={() => setRecherche(true)} onBlur={() => { if (!texte.trim()) setRecherche(false); }}
           />
           {cherche && <ActivityIndicator color={c.texteDoux} style={{ marginTop: 8 }} />}
           {echec && <Texte variante="detail" couleur="texteDoux">La recherche ne répond pas. Vérifie ta connexion et réessaie.</Texte>}
