@@ -18,11 +18,11 @@ _Dernière mise à jour : 10/12/2026_
 - Le schéma de la base est maintenant versionné dans `supabase/migrations/` (structure initiale
   du 10/12/2026).
 - Sécurité : base protégée le 10/12/2026 (RLS sur les 12 tables, stockage, fonctions de
-  notification). Test sur iPhone encore à faire.
+  notification). Testée sur iPhone par Maxime le 10/12/2026 (TestFlight 1.1.0, build 8).
 - La page `get-app/` du QR code des flyers est en ligne depuis le 10/12/2026.
 - Le ping anti-pause de la base est désactivé par GitHub depuis fin octobre (inactivité).
-- Expo : le projet passe du SDK 54 au SDK 58 dans la PR `claude/expo-sdk-58` (pas encore testé
-  sur iPhone ni livré). L'app demande désormais iOS 16.4 au minimum.
+- Expo : le projet passe du SDK 54 au SDK 58 dans la PR `claude/expo-sdk-58`, testée sur
+  iPhone par Maxime (TestFlight 1.1.0, build 8), pas encore publiée sur l'App Store. L'app demande désormais iOS 16.4 au minimum.
 - EAS Update est à moitié préparé dans le code local (`expo-updates`, canaux), jamais livré.
 
 ## Urgent (hors priorités)
@@ -38,7 +38,8 @@ _Dernière mise à jour : 10/12/2026_
 |---|---|
 | ~~Règles d'accès (RLS), stockage et fonctions : écrites, testées et appliquées en production~~ (fait le 10/12/2026) | ~~gros~~ |
 | Renouveler la clé secrète des notifications (Maxime la régénère dans Supabase, Claude met à jour le Vault) | petit |
-| Tester chaque écran de l'app avec les nouvelles règles (feed, carte, chat, profil, partenaires) | petit |
+| ~~Tester l'app avec les nouvelles règles~~ (fait par Maxime le 10/12/2026) | ~~petit~~ |
+| Tester avec un 2e compte : message reçu en direct et notification | petit |
 | Médias des messages privés : passer dans un espace de stockage privé (liens signés) | moyen |
 | Messages « système » du chat : les créer côté base (trigger) plutôt que dans l'app | petit |
 | Protection contre les mots de passe déjà fuités (réglage Auth, à vérifier selon le plan Supabase) | petit |
@@ -51,7 +52,7 @@ _Dernière mise à jour : 10/12/2026_
 | ~~Versionner le schéma actuel de la base dans `supabase/migrations/`~~ (fait) | ~~moyen~~ |
 | Ajouter les clés étrangères manquantes (supprimer une sortie laisse ses messages en base) | petit |
 | ~~Exclure `supabase/functions/` de la vérification TypeScript de l'app~~ (fait) | ~~petit~~ |
-| ~~Monter Expo du SDK 54 au SDK 58, un SDK à la fois~~ (fait le 10/12/2026, à tester sur iPhone) | ~~gros~~ |
+| ~~Monter Expo du SDK 54 au SDK 58, un SDK à la fois~~ (fait et testé sur iPhone le 10/12/2026) | ~~gros~~ |
 | Sortir le projet de OneDrive : les outils d'Expo 58 n'y compilent plus sur le PC | petit |
 | Build de développement pour l'iPhone de Maxime | moyen |
 
