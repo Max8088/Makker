@@ -32,7 +32,7 @@ const FOURVIERE = /fourvi[eè]re|hauteurs|vieux.?lyon/i;
 const BANQUE: Photo[] = [
   { nom: 'route-1', ratio: 0.667, x: 0.5, y: 0.36, zoomMini: 1.6, hautClair: true, sports: ['route'] },
   { nom: 'saone-1', ratio: 1.333, x: 0.5, y: 0.6, zoomMini: 1.3, hautClair: true, sports: ['route'], lieux: QUAIS },
-  { nom: 'vtt-1', ratio: 1.5, x: 0.67, y: 0.4, zoom: 1.3, zoomMini: 1.2, sports: ['vtt'] },
+  { nom: 'vtt-1', ratio: 1.5, x: 0.67, y: 0.36, zoom: 1.3, zoomMini: 1.2, sports: ['vtt'] },
   { nom: 'trail-1', ratio: 1.6, x: 0.49, y: 0.5, zoomMini: 1.5, sports: ['trail'] },
   { nom: 'trail-2', ratio: 1.498, x: 0.66, y: 0.52, zoomMini: 1.6, hautClair: true, sports: ['trail'] },
   { nom: 'running-1', ratio: 0.667, x: 0.55, y: 0.45, zoomMini: 1.2, hautClair: true, sports: ['running'] },

@@ -256,10 +256,10 @@ export default function App() {
   return (
     <FournisseurTheme>
       <NavigationContainer>
-        <Tab.Navigator tabBar={props => <BarreOnglets {...props} />} screenOptions={{ headerShown: false }}>
+        <Tab.Navigator backBehavior="history" tabBar={props => <BarreOnglets {...props} />} screenOptions={{ headerShown: false }}>
           <Tab.Screen name="Feed" component={FeedScreen} options={{ tabBarLabel: 'Sorties' }} />
           <Tab.Screen name="Map" component={MapScreen} options={{ tabBarLabel: 'Carte' }} />
-          <Tab.Screen name="Create" component={CreateScreen} options={{ tabBarLabel: 'Créer une sortie' }} />
+          <Tab.Screen name="Create" component={CreateScreen} options={{ tabBarLabel: 'Créer une sortie', tabBarStyle: { display: 'none' } }} />
           <Tab.Screen
             name="Messages"
             options={{ tabBarLabel: 'Messages', tabBarBadge: unreadConversations > 0 ? unreadConversations : undefined }}

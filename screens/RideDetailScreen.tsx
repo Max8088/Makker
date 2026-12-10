@@ -11,17 +11,17 @@ import Bouton from '../components/ui/Bouton';
 import BoutonRond from '../components/ui/BoutonRond';
 import Icone from '../components/ui/Icone';
 import Texte from '../components/ui/Texte';
+import { invitation } from '../lib/partage';
 import { photoDeSortie } from '../lib/photos';
 import {
   NIVEAUX, ajouterInscrits, avecDelai, chiffres, dateComplete, debutSortie, etatSortie, infosSport, places,
-  rejoindre, resume, seRetirer, titreSortie, type Sortie, type SortieAffichee,
+  rejoindre, seRetirer, titreSortie, type Sortie, type SortieAffichee,
 } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
 import { MARGE, MARQUE, RAYONS, creerStyles, useCouleurs } from '../theme';
 import EditRideScreen from './EditRideScreen';
 import PublicProfileScreen from './PublicProfileScreen';
 
-const PAGE_APP = 'https://max8088.github.io/Makker/get-app/';
 const OUVERT_A: Record<string, string> = { femmes: 'Réservée aux femmes', hommes: 'Réservée aux hommes' };
 
 type Props = { sortie: Sortie; onBack: () => void };
@@ -110,7 +110,7 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
 
   const partager = async () => {
     try {
-      await Share.share({ message: `${titreSortie(sortie)}, ${dateComplete(sortie.debut).toLowerCase()} (${resume(sortie)}). Tu viens ? ${PAGE_APP}` });
+      await Share.share({ message: invitation(sortie) });
     } catch (e) {
       console.error('Erreur partage:', e);
     }

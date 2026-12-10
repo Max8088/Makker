@@ -1,0 +1,36 @@
+import React from 'react';
+import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { POLICES, RAYONS, TOUCHE, creerStyles, useCouleurs } from '../../theme';
+import type { NomIcone } from '../../theme/icones';
+import Icone from './Icone';
+
+type Props = TextInputProps & { icone?: NomIcone; onEffacer?: () => void };
+
+/** Champ de saisie. */
+export default function Champ({ icone, onEffacer, style, multiline, ...reste }: Props) {
+  const c = useCouleurs();
+  const styles = useStyles();
+  return (
+    <View style={[styles.boite, multiline && styles.haute]}>
+      {icone && <Icone nom={icone} taille={21} couleur={c.texteDoux} />}
+      <TextInput
+        {...reste} multiline={multiline} maxFontSizeMultiplier={1.2}
+        placeholderTextColor={c.texteDoux} selectionColor={c.accent} keyboardAppearance={c.sombre ? 'dark' : 'light'}
+        style={[styles.texte, multiline && styles.texteHaut, style]}
+      />
+      {onEffacer && !!reste.value && (
+        <Pressable onPress={onEffacer} style={styles.effacer} accessibilityRole="button" accessibilityLabel="Effacer">
+          <Icone nom="x" taille={18} poids="gras" couleur={c.texteDoux} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+const useStyles = creerStyles(c => StyleSheet.create({
+  boite: { minHeight: 54, borderRadius: RAYONS.bouton, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, gap: 10 },
+  haute: { minHeight: 96, alignItems: 'flex-start' },
+  texte: { flex: 1, minHeight: 54, paddingRight: 16, fontFamily: POLICES.texte, fontSize: 16, color: c.texte },
+  texteHaut: { paddingTop: 15, paddingBottom: 15, minHeight: 96, textAlignVertical: 'top' },
+  effacer: { width: TOUCHE, height: 54, alignItems: 'center', justifyContent: 'center', marginLeft: -16 },
+}));

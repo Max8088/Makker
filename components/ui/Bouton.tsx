@@ -38,7 +38,7 @@ export default function Bouton({ titre, onPress, genre = 'principal', icone, com
           height: compact ? TOUCHE + 2 : 56, borderRadius: compact ? RAYONS.vignette : RAYONS.bouton,
           paddingHorizontal: compact ? 22 : 20, backgroundColor: fond,
           flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9,
-          opacity: pressed ? 0.82 : 1,
+          opacity: desactive ? 0.4 : pressed ? 0.82 : 1,
         },
         genre === 'contour' && { borderWidth: 1.5, borderColor: c.surAccentDoux },
         style,

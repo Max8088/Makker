@@ -66,7 +66,8 @@ _Dernière mise à jour : 10/12/2026_
 | Étape 1. Système : thème, polices, icônes, barre d'onglets (codé, PR à valider) | moyen |
 | Étape 2. Sorties et fiche, avec les états et l'écran vide (codé, PR à valider) | moyen |
 | Espace de stockage `banque-photos` : à créer dans Supabase, puis y déposer les photos | petit |
-| Étape 3. Créer : 3 étapes, écran « Voici ton affiche », puis partage story et WhatsApp | gros |
+| Étape 3. Créer en 3 étapes, écran « Voici ton affiche », QR code, WhatsApp (codé, PR à valider) | gros |
+| Étape 3 bis. Partage de l'affiche en story Instagram (demande un nouveau build), « Changer la photo » (demande une colonne en base), page web par sortie | moyen |
 | Étape 4. Messages | moyen |
 | Étape 5. Profil : le mien et le profil public | moyen |
 | Étape 6. Carte : Google Maps en style nuit (compte Google Cloud à créer par Maxime) | moyen |

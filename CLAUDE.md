@@ -81,6 +81,8 @@ en base). Dans `sorties` :
 - Upload de photo ou vidéo : toujours passer par `envoyerFichier` (`lib/upload.ts`). Depuis
   Expo 56, `fetch` refuse les fichiers `{ uri }` dans un `FormData`, et `arrayBuffer()` échoue
   sur iOS.
+- Recherche de lieux (`lib/lieux.ts`) : Photon et le service d'adresses de l'État. Ne pas revenir
+  à Nominatim : ses conditions interdisent la recherche au fil de la saisie.
 - Clavier du chat : `keyboardDidShow`, pas `keyboardWillShow`.
 - Realtime : ne pas rappeler `fetchMessages` après un insert (sinon les messages apparaissent
   en double).
