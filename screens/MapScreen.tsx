@@ -77,22 +77,30 @@ export default function MapScreen() {
   );
 
   const getUserLocation = async () => {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission refusée', 'Active la localisation pour voir les sorties près de toi.');
-      return;
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission refusée', 'Active la localisation pour voir les sorties près de toi.');
+        return;
+      }
+      const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const coords = { latitude: location.coords.latitude, longitude: location.coords.longitude };
+      setUserLocation(coords);
+      mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.15, longitudeDelta: 0.15 }, 800);
+    } catch (e) {
+      console.error('Erreur getUserLocation:', e);
     }
-    const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-    const coords = { latitude: location.coords.latitude, longitude: location.coords.longitude };
-    setUserLocation(coords);
-    mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.15, longitudeDelta: 0.15 }, 800);
   };
 
   const fetchSorties = async () => {
-    const { data, error } = await supabase
-      .from('sorties').select('*')
-      .not('latitude', 'is', null).not('longitude', 'is', null);
-    if (!error) setSorties(data || []);
+    try {
+      const { data, error } = await supabase
+        .from('sorties').select('*')
+        .not('latitude', 'is', null).not('longitude', 'is', null);
+      if (!error) setSorties(data || []);
+    } catch (e) {
+      console.error('Erreur fetchSorties:', e);
+    }
   };
 
   const handleRejoindre = async (sortieId: string) => {

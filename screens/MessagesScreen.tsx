@@ -24,6 +24,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import PublicProfileScreen from './PublicProfileScreen';
 import RideDetailScreen from './RideDetailScreen';
 import SwipeBack from '../components/SwipeBack';
+import PrivateChatsList from './PrivateChatsList';
+import DirectChatScreen from './DirectChatScreen';
 
 const SPORT_COLORS: { [key: string]: string } = {
   route: '#4F46E5',
@@ -173,6 +175,8 @@ export default function MessagesScreen({ onConversationsUpdated }: Props) {
   const [showRideDetail, setShowRideDetail] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'groupes' | 'prive'>('groupes');
+  const [openDirectChat, setOpenDirectChat] = useState<{ id: string; prenom: string; nom: string; avatar_url?: string } | null>(null);
   const scrollRef = useRef<ScrollView>(null);
   const knownParticipantIds = useRef<{ [sortieId: string]: Set<string> }>({});
 
@@ -190,15 +194,20 @@ export default function MessagesScreen({ onConversationsUpdated }: Props) {
   }, []);
 
   const fetchUser = async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-    if (user) setUserId(user.id);
+      if (user) setUserId(user.id);
+    } catch (e) {
+      console.error('Erreur fetchUser:', e);
+    }
   };
 
   // ─── Récupère les sorties + métadonnées (non-lus, dernier message, participants) ─
   const fetchSorties = async () => {
+    try {
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -318,6 +327,9 @@ export default function MessagesScreen({ onConversationsUpdated }: Props) {
     });
 
     setSorties(merged);
+    } catch (e) {
+      console.error('Erreur fetchSorties:', e);
+    }
   };
 
   const fetchFullSortie = async (sortieId: string) => {
@@ -874,6 +886,16 @@ const submitReport = async (msg: Message, reason: string) => {
     return <PublicProfileScreen userId={showProfile} onBack={() => setShowProfile(null)} />;
   }
 
+  // ── Chat privé 1-à-1 ouvert ────────────────────────────────────────────────
+  if (openDirectChat) {
+    return (
+      <DirectChatScreen
+        partner={openDirectChat}
+        onBack={() => { setOpenDirectChat(null); onConversationsUpdated?.(); }}
+      />
+    );
+  }
+
   if (showRideDetail && fullSortie) {
     return <RideDetailScreen sortie={fullSortie} onBack={() => setShowRideDetail(false)} />;
   }
@@ -1252,56 +1274,86 @@ const submitReport = async (msg: Message, reason: string) => {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>Messages</Text>
-        <Text style={styles.subtitle}>Tes groupes de sortie</Text>
+        <Text style={styles.subtitle}>
+          {activeTab === 'groupes' ? 'Tes groupes de sortie' : 'Tes conversations privées'}
+        </Text>
       </View>
 
-      <View style={styles.searchWrap}>
-        <Text style={styles.searchIcon}>🔍</Text>
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Rechercher une sortie ou un participant..."
-          placeholderTextColor="#bbbbdd"
-          value={search}
-          onChangeText={setSearch}
-        />
-        {search.length > 0 && (
-          <TouchableOpacity onPress={() => setSearch('')}>
-            <Text style={styles.searchClear}>✕</Text>
-          </TouchableOpacity>
-        )}
+      {/* ─── Onglets Groupes / Privé ──────────────────────────────────────── */}
+      <View style={styles.tabsRow}>
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'groupes' && styles.tabActive]}
+          onPress={() => setActiveTab('groupes')}
+          activeOpacity={0.8}
+        >
+          <Text style={[styles.tabText, activeTab === 'groupes' && styles.tabTextActive]}>
+            💬 Groupes
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'prive' && styles.tabActive]}
+          onPress={() => setActiveTab('prive')}
+          activeOpacity={0.8}
+        >
+          <Text style={[styles.tabText, activeTab === 'prive' && styles.tabTextActive]}>
+            🤝 Privé
+          </Text>
+        </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.list} contentContainerStyle={{ padding: 16, paddingTop: 8, gap: 10 }}>
-        {sorties.length === 0 ? (
-          <View style={styles.emptyWrap}>
-            <Text style={styles.emptyEmoji}>💬</Text>
-            <Text style={styles.emptyText}>Aucune conversation</Text>
-            <Text style={styles.emptySub}>Rejoins ou crée une sortie pour discuter !</Text>
+      {activeTab === 'prive' ? (
+        <PrivateChatsList onOpenChat={(partner) => setOpenDirectChat(partner)} />
+      ) : (
+        <>
+          <View style={styles.searchWrap}>
+            <Text style={styles.searchIcon}>🔍</Text>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Rechercher une sortie ou un participant..."
+              placeholderTextColor="#bbbbdd"
+              value={search}
+              onChangeText={setSearch}
+            />
+            {search.length > 0 && (
+              <TouchableOpacity onPress={() => setSearch('')}>
+                <Text style={styles.searchClear}>✕</Text>
+              </TouchableOpacity>
+            )}
           </View>
-        ) : (
-          <>
-            {activeSorties.map(renderConvItem)}
 
-            {activeSorties.length === 0 && searchLower && (
-              <Text style={styles.noResultText}>Aucun résultat pour "{search}"</Text>
-            )}
-
-            {finishedSorties.length > 0 && (
-              <View style={styles.finishedFolder}>
-                <View style={styles.finishedFolderHeader}>
-                  <Text style={styles.finishedFolderIcon}>📁</Text>
-                  <Text style={styles.finishedFolderTitle}>
-                    Sorties terminées ({finishedSorties.length})
-                  </Text>
-                </View>
-                <View style={{ gap: 10 }}>
-                  {finishedSorties.map(renderConvItem)}
-                </View>
+          <ScrollView style={styles.list} contentContainerStyle={{ padding: 16, paddingTop: 8, gap: 10 }}>
+            {sorties.length === 0 ? (
+              <View style={styles.emptyWrap}>
+                <Text style={styles.emptyEmoji}>💬</Text>
+                <Text style={styles.emptyText}>Aucune conversation</Text>
+                <Text style={styles.emptySub}>Rejoins ou crée une sortie pour discuter !</Text>
               </View>
+            ) : (
+              <>
+                {activeSorties.map(renderConvItem)}
+
+                {activeSorties.length === 0 && searchLower && (
+                  <Text style={styles.noResultText}>Aucun résultat pour "{search}"</Text>
+                )}
+
+                {finishedSorties.length > 0 && (
+                  <View style={styles.finishedFolder}>
+                    <View style={styles.finishedFolderHeader}>
+                      <Text style={styles.finishedFolderIcon}>📁</Text>
+                      <Text style={styles.finishedFolderTitle}>
+                        Sorties terminées ({finishedSorties.length})
+                      </Text>
+                    </View>
+                    <View style={{ gap: 10 }}>
+                      {finishedSorties.map(renderConvItem)}
+                    </View>
+                  </View>
+                )}
+              </>
             )}
-          </>
-        )}
-      </ScrollView>
+          </ScrollView>
+        </>
+      )}
     </View>
   );
 }
@@ -1310,6 +1362,15 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F4F3FF', paddingTop: 56 },
   chatContainer: { flex: 1, backgroundColor: '#F4F3FF' },
   header: { paddingHorizontal: 20, marginBottom: 12 },
+  tabsRow: {
+    flexDirection: 'row', gap: 8,
+    marginHorizontal: 20, marginBottom: 12,
+    backgroundColor: '#EEEDFE', borderRadius: 12, padding: 4,
+  },
+  tab: { flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: 'center' },
+  tabActive: { backgroundColor: '#fff', shadowColor: '#5B52F0', shadowOpacity: 0.1, shadowRadius: 4, elevation: 2 },
+  tabText: { fontSize: 13, fontWeight: '600', color: '#8888bb' },
+  tabTextActive: { color: '#5B52F0', fontWeight: '800' },
   title: { fontSize: 30, fontWeight: '900', color: '#1a1a2e', letterSpacing: 0.5 },
   subtitle: { fontSize: 13, color: '#8888bb', marginTop: 2 },
 
