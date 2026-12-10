@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "scheme": "makker",
     "splash": {
       "image": "./assets/splash-icon.png",
@@ -30,7 +29,6 @@
         "backgroundColor": "#ffffff"
       },
       "package": "com.maximegilardone.makker",
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
