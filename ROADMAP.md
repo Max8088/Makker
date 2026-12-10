@@ -61,11 +61,15 @@ _Dernière mise à jour : 10/12/2026_
 | Tâche | Taille |
 |---|---|
 | ~~Choisir la direction de design~~ (Maxime : direction 3 « L'affiche », version hybride, le 10/12/2026) | ~~petit~~ |
-| Valider les six planches de la direction 3 (`App cyclisme/Maquettes app`) | petit |
-| Fichier de thème unique (couleurs, typo, espacements, rayons) | moyen |
-| Charger Space Grotesk et Inter | petit |
-| Jeu d'icônes cohérent et suppression des emojis (environ 190 lignes) | gros |
-| Appliquer le thème écran par écran | gros |
+| ~~Valider les six planches de la direction 3~~ (validées le 10/12/2026) | ~~petit~~ |
+| Étape 1. Système : thème, polices, icônes, barre d'onglets (codé, PR à valider) | moyen |
+| Étape 2. Sorties et fiche, avec les états et l'écran vide (codé, PR à valider) | moyen |
+| Espace de stockage `banque-photos` : à créer dans Supabase, puis y déposer les photos | petit |
+| Étape 3. Créer : 3 étapes, écran « Voici ton affiche », puis partage story et WhatsApp | gros |
+| Étape 4. Messages | moyen |
+| Étape 5. Profil : le mien et le profil public | moyen |
+| Étape 6. Carte : Google Maps en style nuit (compte Google Cloud à créer par Maxime) | moyen |
+| Plus tard : le tracé du parcours (GPX) sur la carte et la fiche | gros |
 
 ## 4. Lancement Android
 
@@ -95,6 +99,16 @@ _Dernière mise à jour : 10/12/2026_
 
 ## Décisions
 
+- 10/12/2026 : refonte dans l'ordre système, Sorties et fiche, Créer, Messages, Profil, Carte.
+  Les PR vont dans `claude/refonte-design`, pas dans `main` : `main` reste publiable à tout
+  moment. Une seule PR finale ira de `claude/refonte-design` vers `main`.
+- 10/12/2026 : pas de système d'amis en V1. Le profil public propose « Envoyer un message ».
+  La fiabilité ne s'affiche qu'à partir de 3 sorties et si elle atteint 80 %.
+- 10/12/2026 : l'affiche partagée montre le niveau et un lien court ou un QR code vers la sortie.
+- 10/12/2026 : la carte passera à Google Maps (Maxime crée le compte Google Cloud lui-même).
+- 10/12/2026 : noir et blanc. Les photos de la banque sont traitées une fois, à l'avance. Pour
+  les photos importées, React Native 0.88 sait le faire en direct sur iPhone (`filter`).
+- 10/12/2026 : l'organisateur compte dans les places (« 4 sur 8 » comprend l'organisateur).
 - 10/12/2026 : direction de design choisie, la 3 « L'affiche » en version hybride : fond navy,
   photos en noir et blanc, violet en bandeau, une seule couleur pour tous les sports.
 - 10/12/2026 : l'écran de lancement affiche le logo Makker sur fond clair, à la place de la

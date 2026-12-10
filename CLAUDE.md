@@ -139,10 +139,13 @@ en base). Dans `sorties` :
 - Charte officielle :
   - couleurs : violet `#5246E5` et navy `#101126` ;
   - typographies : Space Grotesk pour les titres, Inter pour le texte.
-- Écarts actuels dans le code, que Maxime tranchera pendant la refonte :
-  - le code utilise `#5B52F0` et `#1a1a2e`, avec 30 couleurs codées en dur ;
-  - aucune police n'est chargée ;
-  - environ 190 lignes utilisent des emojis comme icônes.
+- Direction validée : « L'affiche » (fond navy, photos en noir et blanc, violet en bandeau).
+  Les planches sont dans `App cyclisme/Maquettes app`.
+- Dans le code : `theme/` (couleurs, typo, mesures), `components/ui/` (texte, icône, boutons).
+  Un écran refait n'utilise que ça. Les icônes viennent de Phosphor, réduites par
+  `scripts/icones.py` : pour en ajouter une, compléter la liste puis relancer le script.
+- Les écrans pas encore refaits gardent l'ancien style (emojis, couleurs en dur) : ne pas s'en
+  inspirer. La liste `ECRANS_REFAITS` de `components/BarreOnglets.tsx` dit où on en est.
 - Cible :
   - un fichier de thème unique (couleurs, typo, espacements, rayons) ;
   - les polices de la charte chargées ;
