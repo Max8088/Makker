@@ -78,6 +78,10 @@ en base). Dans `sorties` :
 ## Règles techniques (leçons déjà apprises, ne pas les réapprendre)
 - Chaque appel Supabase async : `try/catch` + `finally { setLoading(false) }` + garde-fou
   `setTimeout` de 8 s + drapeau `isMounted`. Sans ça, les écrans restent bloqués en chargement.
+- Ne jamais attendre (`await`) un appel Supabase dans `onAuthStateChange` : Supabase attend la fin
+  de cette fonction, et toute l'app se bloque à chaque renouvellement de la connexion.
+- Page par-dessus une autre (`absoluteFill`) : pas de `zIndex` à côté. Sur iPhone, une vue sans fond
+  laisse remonter le `zIndex` de ses enfants, et la page ouverte passe derrière.
 - Upload de photo ou vidéo : toujours passer par `envoyerFichier` (`lib/upload.ts`). Depuis
   Expo 56, `fetch` refuse les fichiers `{ uri }` dans un `FormData`, et `arrayBuffer()` échoue
   sur iOS.

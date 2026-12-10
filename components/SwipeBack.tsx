@@ -34,7 +34,7 @@ export default function SwipeBack({ onSwipeBack, children }: Props) {
       onMoveShouldSetPanResponder: (evt, gestureState) => {
         const touchX = evt.nativeEvent.pageX;
         const isFromZone = touchX <= EDGE_WIDTH;          // zone large
-        const isRightward = gestureState.dx > 5;          // seuil bas
+        const isRightward = gestureState.dx > 10;         // un simple appui ne doit pas déclencher le retour
         const isMoreHorizThanVert = Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 0.5; // tolérant
         return isFromZone && isRightward && isMoreHorizThanVert;
       },
@@ -104,16 +104,14 @@ export default function SwipeBack({ onSwipeBack, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: 'transparent' },
+  // `isolation` : sans ça, sur iPhone, la page glissante passerait devant les pages ouvertes par-dessus.
+  root: { flex: 1, isolation: 'isolate', zIndex: 0 },
   overlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: '#000',
-    zIndex: 0,
   },
   container: {
-    backgroundColor: 'transparent',
     flex: 1,
-    zIndex: 1,
   },
   leftShadow: {
     position: 'absolute',

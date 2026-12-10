@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, AppState, Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { PileAvatars } from '../components/Avatars';
 import { useBarreMasquee } from '../components/BarreOnglets';
 import BarreEtat from '../components/BarreEtat';
@@ -189,12 +189,18 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
     ]);
   };
 
+  const voirSortie = () => { Keyboard.dismiss(); setFiche(true); };
+  const voirProfil = (id: string) => { Keyboard.dismiss(); setProfil(id); };
+
   const organise = !!moi && sortie.createur_id === moi;
 
-  const quitter = () => Alert.alert('Tu ne viens plus ?', 'Ta place sera libérée et tu quitteras la conversation du groupe.', [
+  const passee = estPassee(sortie);
+  const libelleQuitter = passee ? 'Quitter la conversation' : 'Je ne viens plus';
+
+  const quitter = () => Alert.alert(passee ? 'Quitter la conversation ?' : 'Tu ne viens plus ?', passee ? 'Cette sortie disparaîtra aussi de ton profil.' : 'Ta place sera libérée et tu quitteras la conversation du groupe.', [
     { text: 'Annuler', style: 'cancel' },
     {
-      text: 'Je ne viens plus', style: 'destructive', onPress: async () => {
+      text: libelleQuitter, style: 'destructive', onPress: async () => {
         try {
           await avecDelai(seRetirer(brute.id, moi!));
           onBack();
@@ -222,10 +228,10 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
   ]);
 
   const menu = () => Alert.alert(titreSortie(sortie), undefined, [
-    { text: 'Voir la sortie', onPress: () => setFiche(true) },
+    { text: 'Voir la sortie', onPress: voirSortie },
     organise
       ? { text: 'Supprimer la sortie', style: 'destructive', onPress: supprimerSortie }
-      : { text: 'Je ne viens plus', style: 'destructive', onPress: quitter },
+      : { text: libelleQuitter, style: 'destructive', onPress: quitter },
     { text: 'Annuler', style: 'cancel' },
   ]);
 
@@ -234,7 +240,6 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
     [sortie.inscrits, personnes],
   );
 
-  const passee = estPassee(sortie);
   const jour = titreJour(sortie.debut);
   const lieu = (sortie.lieu_rencontre || sortie.lieu || '').split(', ')[0];
 
@@ -244,10 +249,10 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
         titre={titreSortie(sortie)}
         detail={sortie.inscrits.map(x => (x.id === moi ? 'Toi' : x.prenom)).join(', ')}
         visages={<PileAvatars personnes={sortie.inscrits.filter(x => x.id !== moi)} taille={28} max={3} contour={c.fond} />}
-        onRetour={onBack} onTitre={() => setFiche(true)} onMenu={menu}
+        onRetour={onBack} onTitre={voirSortie} onMenu={menu}
       />
       <Pressable
-        style={[styles.epingle, passee && styles.epinglePassee]} onPress={() => setFiche(true)}
+        style={({ pressed }) => [styles.epingle, passee && styles.epinglePassee, pressed && { opacity: 0.85 }]} onPress={voirSortie}
         accessibilityRole="button" accessibilityLabel={`${jour}, ${heureCourte(sortie.debut)}, ${lieu}. Voir la sortie`}
       >
         <PhotoCadree mini photo={photoDeSortie(sortie)} sport={sortie.sport} largeur={76} hauteur={76} />
@@ -269,7 +274,7 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
         <Discussion
           groupe entete={entete} messages={messages} chargement={chargement} moi={moi} personnes={connus} envoiMedia={envoiMedia}
           invitation={'Personne n’a encore écrit.\nLance la conversation.'}
-          onEnvoyer={envoyer} onMedia={envoyerMedia} onSupprimer={supprimerMessage} onSignaler={signaler} onProfil={setProfil}
+          onEnvoyer={envoyer} onMedia={envoyerMedia} onSupprimer={supprimerMessage} onSignaler={signaler} onProfil={voirProfil}
         />
       </SwipeBack>
       {fiche && (

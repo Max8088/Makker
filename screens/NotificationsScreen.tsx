@@ -37,7 +37,7 @@ export default function NotificationsScreen({ onBack }: { onBack: () => void }) 
   const charger = useCallback(async () => {
     try {
       const { data: { session } } = await avecDelai(supabase.auth.getSession());
-      if (!session) return;
+      if (!session) throw new Error('Connexion indisponible');
       const { data, error } = await avecDelai(Promise.resolve(supabase.from('notifications').select('*')
         .eq('user_id', session.user.id).eq('type', 'new_participant').order('created_at', { ascending: false }).limit(50)));
       if (error) throw error;

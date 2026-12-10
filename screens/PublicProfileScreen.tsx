@@ -49,7 +49,7 @@ export default function PublicProfileScreen({ userId, onBack }: Props) {
   const charger = useCallback(async () => {
     try {
       const { data: { session } } = await avecDelai(supabase.auth.getSession());
-      if (!session) return;
+      if (!session) throw new Error('Connexion indisponible');
       const id = session.user.id;
       const [p, siennes, b] = await avecDelai(Promise.all([
         chargerProfil(userId), sortiesDe(userId).then(ajouterInscrits), id === userId ? false : estBloque(userId, id),

@@ -26,6 +26,10 @@ from fontTools.ttLib import TTFont
 for p, (f, nom) in POIDS.items():
     o = subset.Options(); o.layout_features = []; o.name_IDs = ['*']; o.notdef_outline = False
     t = TTFont(src / p / f); s = subset.Subsetter(o); s.populate(unicodes=[int(ref[n], 16) for n in NOMS]); s.subset(t)
+    # La marge gauche annoncée doit être celle du dessin, sinon l'iPhone colle l'icône à gauche de sa case.
+    for g in t.getGlyphOrder():
+        d = t['glyf'][g]; d.recalcBounds(t['glyf'])
+        t['hmtx'][g] = (t['hmtx'][g][0], getattr(d, 'xMin', 0) or 0)
     for r in t['name'].names:
         if r.nameID in (1, 4, 6, 16): r.string = nom
     t.save(sortie / f'{nom}.ttf'); print(nom, (sortie / f'{nom}.ttf').stat().st_size, 'octets')

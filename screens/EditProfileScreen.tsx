@@ -92,9 +92,9 @@ export default function EditProfileScreen({ profil, onBack, onModifie }: Props) 
       <BarreEtat surFondClair={!c.sombre} />
       <FormulaireDefilant
         entete={<BarreTitre titre="Mon profil" icone="x" onRetour={fermer} />}
-        pied={modifie && (
+        pied={(
           <View style={[styles.pied, { paddingBottom: Math.max(bas, 16) }]}>
-            <Bouton titre="Enregistrer" enCours={enCours} onPress={enregistrer} />
+            <Bouton titre="Enregistrer" desactive={!modifie} enCours={enCours} onPress={enregistrer} />
           </View>
         )}
       >
