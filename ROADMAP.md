@@ -60,7 +60,8 @@ _Dernière mise à jour : 10/12/2026_
 
 | Tâche | Taille |
 |---|---|
-| Valider la direction : trois propositions faites le 10/12/2026 (agenda, carte, affiche), images dans `App cyclisme/Maquettes app`. Maxime enverra une consigne plus précise | petit |
+| ~~Choisir la direction de design~~ (Maxime : direction 3 « L'affiche », version hybride, le 10/12/2026) | ~~petit~~ |
+| Valider les six planches de la direction 3 (`App cyclisme/Maquettes app`) | petit |
 | Fichier de thème unique (couleurs, typo, espacements, rayons) | moyen |
 | Charger Space Grotesk et Inter | petit |
 | Jeu d'icônes cohérent et suppression des emojis (environ 190 lignes) | gros |
@@ -94,6 +95,8 @@ _Dernière mise à jour : 10/12/2026_
 
 ## Décisions
 
+- 10/12/2026 : direction de design choisie, la 3 « L'affiche » en version hybride : fond navy,
+  photos en noir et blanc, violet en bandeau, une seule couleur pour tous les sports.
 - 10/12/2026 : l'écran de lancement affiche le logo Makker sur fond clair, à la place de la
   grille d'exemple d'Expo (choix de Claude, à confirmer par Maxime pendant le test).
 - 10/12/2026 : quatre flyers validés par Maxime, un par public (vélo, Lyon, dimanche, running).

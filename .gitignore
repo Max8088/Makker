@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# maquettes : photos et inspirations, jamais dans le dépôt public
+design/photos/
+design/moodboard/
