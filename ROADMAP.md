@@ -7,8 +7,8 @@ _Dernière mise à jour : 10/12/2026_
 
 ## État des lieux (10/12/2026)
 
-- Le code écrit en local fin août (partenaires, messages privés, notifications) n'était pas
-  sur GitHub. Il est sauvegardé dans la PR `claude/sauvegarde-locale`.
+- Le code écrit en local fin août (partenaires, messages privés, notifications) est maintenant
+  dans `main`.
 - Les tables de ces écrans existent déjà en base. Le build iOS 1.0.1 du 26/08 a été fait depuis
   la copie locale : il contient peut-être déjà ces écrans (à vérifier sur l'iPhone).
 - Base : 12 tables (`profiles`, `sorties`, `participations`, `messages`, `direct_messages`,
@@ -21,8 +21,8 @@ _Dernière mise à jour : 10/12/2026_
   notification). Testée sur iPhone par Maxime le 10/12/2026 (TestFlight 1.1.0, build 8).
 - La page `get-app/` du QR code des flyers est en ligne depuis le 10/12/2026.
 - Le ping anti-pause de la base est désactivé par GitHub depuis fin octobre (inactivité).
-- Expo : le projet passe du SDK 54 au SDK 58 dans la PR `claude/expo-sdk-58`, testée sur
-  iPhone par Maxime (TestFlight 1.1.0, build 8), pas encore publiée sur l'App Store. L'app demande désormais iOS 16.4 au minimum.
+- Expo : le projet est en SDK 58 (`main`). La version 1.1.0 (build 8) est testée sur iPhone et
+  dans TestFlight, pas encore publiée sur l'App Store. L'app demande désormais iOS 16.4 au minimum.
 - EAS Update est à moitié préparé dans le code local (`expo-updates`, canaux), jamais livré.
 
 ## Urgent (hors priorités)
@@ -48,13 +48,13 @@ _Dernière mise à jour : 10/12/2026_
 
 | Tâche | Taille |
 |---|---|
-| Relire et merger la PR de sauvegarde du code local | petit |
+| ~~Relire et merger la PR de sauvegarde du code local~~ (fait le 10/12/2026, avec les PR sécurité et Expo 58) | ~~petit~~ |
 | ~~Versionner le schéma actuel de la base dans `supabase/migrations/`~~ (fait) | ~~moyen~~ |
 | Ajouter les clés étrangères manquantes (supprimer une sortie laisse ses messages en base) | petit |
 | ~~Exclure `supabase/functions/` de la vérification TypeScript de l'app~~ (fait) | ~~petit~~ |
 | ~~Monter Expo du SDK 54 au SDK 58, un SDK à la fois~~ (fait et testé sur iPhone le 10/12/2026) | ~~gros~~ |
-| Sortir le projet de OneDrive : les outils d'Expo 58 n'y compilent plus sur le PC | petit |
-| Build de développement pour l'iPhone de Maxime | moyen |
+| ~~Sortir le projet de OneDrive~~ (fait : le projet est dans `C:\Users\maxim\Projets\makker`) | ~~petit~~ |
+| ~~Build de développement pour l'iPhone de Maxime~~ (fait le 10/12/2026) | ~~moyen~~ |
 
 ## 3. Refonte de l'identité visuelle
 
