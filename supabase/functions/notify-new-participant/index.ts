@@ -2,18 +2,32 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
+// Une inscription plus ancienne que ça ne déclenche plus de notification.
+const MAX_AGE_MS = 5 * 60 * 1000;
 
 serve(async (req) => {
   try {
     const payload = await req.json();
-    const record = payload.record;
+    const sent = payload.record;
 
-    if (!record) return new Response('no record', { status: 200 });
+    if (!sent?.id) return new Response('no record', { status: 200 });
 
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     );
+
+    // Sécurité : on relit l'inscription en base au lieu de croire ce qui a été
+    // envoyé. Une fausse inscription (inexistante ou ancienne) est ignorée.
+    const { data: record } = await supabase
+      .from('participations')
+      .select('id, sortie_id, user_id, created_at')
+      .eq('id', sent.id)
+      .maybeSingle();
+
+    if (!record || Date.now() - new Date(record.created_at).getTime() > MAX_AGE_MS) {
+      return new Response('ignored', { status: 200 });
+    }
 
     const { data: sortie } = await supabase
       .from('sorties')

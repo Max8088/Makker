@@ -9,15 +9,17 @@ _Dernière mise à jour : 10/12/2026_
 
 - Le code écrit en local fin août (partenaires, messages privés, notifications) n'était pas
   sur GitHub. Il est sauvegardé dans la PR `claude/sauvegarde-locale`.
-- La version sur l'App Store ne contient pas ces écrans, mais leurs tables existent déjà en base.
+- Les tables de ces écrans existent déjà en base. Le build iOS 1.0.1 du 26/08 a été fait depuis
+  la copie locale : il contient peut-être déjà ces écrans (à vérifier sur l'iPhone).
 - Base : 12 tables (`profiles`, `sorties`, `participations`, `messages`, `direct_messages`,
   `direct_reads`, `conversation_reads`, `notifications`, `partnerships`, `push_tokens`,
   `blocked_users`, `reports`) et 2 espaces de stockage (`avatars`, `ride-media`).
   15 profils et 54 sorties.
-- Le schéma de la base n'est versionné nulle part (dossier `supabase/migrations/` absent).
-- Sécurité : audit fait le 10/12/2026. Le détail a été transmis à Maxime en dehors du dépôt,
-  parce que le dépôt est public.
-- La page `get-app/` du QR code des flyers renvoie une erreur 404.
+- Le schéma de la base est maintenant versionné dans `supabase/migrations/` (structure initiale
+  du 10/12/2026).
+- Sécurité : base protégée le 10/12/2026 (RLS sur les 12 tables, stockage, fonctions de
+  notification). Test sur iPhone encore à faire.
+- La page `get-app/` du QR code des flyers est en ligne depuis le 10/12/2026.
 - Le ping anti-pause de la base est désactivé par GitHub depuis fin octobre (inactivité).
 - Expo : le projet est en SDK 54, la dernière version est le SDK 58.
 - EAS Update est à moitié préparé dans le code local (`expo-updates`, canaux), jamais livré.
@@ -26,25 +28,27 @@ _Dernière mise à jour : 10/12/2026_
 
 | Tâche | Taille |
 |---|---|
-| Créer `docs/get-app/index.html` : App Store sur iPhone, Play Store (ou message d'attente) sur Android | petit |
+| ~~Mettre en ligne la page `get-app/`~~ (fait le 10/12/2026) ; scanner un flyer pour vérifier | ~~petit~~ |
 | Réactiver le ping anti-pause de la base | petit |
 
 ## 1. Sécurité des données
 
 | Tâche | Taille |
 |---|---|
-| Écrire les règles d'accès (RLS) des 12 tables dans `supabase/migrations/`, puis les appliquer après accord | gros |
-| Tester chaque écran de l'app avec les nouvelles règles (feed, carte, chat, profil, partenaires) | moyen |
-| Revoir les droits sur le stockage (`avatars`, `ride-media`) | moyen |
-| Revoir les fonctions de notification de la base (configuration, droits d'exécution) | moyen |
-| Activer la protection contre les mots de passe déjà fuités (réglage Auth) | petit |
+| ~~Règles d'accès (RLS), stockage et fonctions : écrites, testées et appliquées en production~~ (fait le 10/12/2026) | ~~gros~~ |
+| Renouveler la clé secrète des notifications (Maxime la régénère dans Supabase, Claude met à jour le Vault) | petit |
+| Tester chaque écran de l'app avec les nouvelles règles (feed, carte, chat, profil, partenaires) | petit |
+| Médias des messages privés : passer dans un espace de stockage privé (liens signés) | moyen |
+| Messages « système » du chat : les créer côté base (trigger) plutôt que dans l'app | petit |
+| Protection contre les mots de passe déjà fuités (réglage Auth, à vérifier selon le plan Supabase) | petit |
 
 ## 2. Remise à niveau technique
 
 | Tâche | Taille |
 |---|---|
 | Relire et merger la PR de sauvegarde du code local | petit |
-| Versionner le schéma actuel de la base dans `supabase/migrations/` (lecture seule) | moyen |
+| ~~Versionner le schéma actuel de la base dans `supabase/migrations/`~~ (fait) | ~~moyen~~ |
+| Ajouter les clés étrangères manquantes (supprimer une sortie laisse ses messages en base) | petit |
 | Exclure `supabase/functions/` de la vérification TypeScript de l'app | petit |
 | Monter Expo du SDK 54 au SDK 58, un SDK à la fois | gros |
 | Build de développement pour l'iPhone de Maxime | moyen |
@@ -80,8 +84,11 @@ _Dernière mise à jour : 10/12/2026_
 | Tâche | Taille |
 |---|---|
 | Livrer partenaires, messages privés et notifications (déjà codés, à tester puis builder) | moyen |
+| Messages privés en temps réel : ajouter `direct_messages` à la publication Realtime | petit |
 
 ## Décisions
 
-- 10/12/2026 : les détails de sécurité ne sont pas écrits dans le dépôt tant qu'ils ne sont
-  pas corrigés, car le dépôt GitHub est public.
+- 10/12/2026 : une faille de sécurité n'est jamais décrite dans le dépôt avant d'être corrigée
+  en production, car le dépôt GitHub est public.
+- 10/12/2026 : les partenariats acceptés sont visibles par tous les membres connectés (le
+  profil public affiche le nombre de partenaires). Les demandes en attente restent privées.
