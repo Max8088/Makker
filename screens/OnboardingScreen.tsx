@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../lib/supabase';
+import { envoyerFichier } from '../lib/upload';
 
 const SPORTS = [
   { id: 'route', label: 'Route', emoji: '🚴' },
@@ -75,29 +76,7 @@ export default function OnboardingScreen({ onFinish }: Props) {
       const fileName = `${user.id}-${Date.now()}.${ext}`;
       const mimeType = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
 
-      const formData = new FormData();
-      formData.append('file', { uri, name: fileName, type: mimeType } as any);
-
-      const { data: { session } } = await supabase.auth.getSession();
-      const accessToken = session?.access_token;
-      if (!accessToken) throw new Error('No access token');
-
-      const uploadResponse = await fetch(
-        `https://cabsrxleafmowciqttmb.supabase.co/storage/v1/object/avatars/${fileName}`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'x-upsert': 'true',
-          },
-          body: formData,
-        }
-      );
-
-      if (!uploadResponse.ok) throw new Error('Upload failed');
-
-      const { data: publicUrlData } = supabase.storage.from('avatars').getPublicUrl(fileName);
-      setAvatarUrl(publicUrlData.publicUrl);
+      setAvatarUrl(await envoyerFichier('avatars', fileName, uri, mimeType));
     } catch (e) {
       Alert.alert('Erreur', "Impossible de télécharger la photo.");
     } finally {

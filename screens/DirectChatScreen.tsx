@@ -2,11 +2,13 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, TextInput,
   StyleSheet, KeyboardAvoidingView, Platform, Image, Alert, Modal, Dimensions, Keyboard,
+  type ScrollViewInstance,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { File, Paths } from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
 import { supabase } from '../lib/supabase';
+import { envoyerFichier } from '../lib/upload';
 import SwipeBack from '../components/SwipeBack';
 import PublicProfileScreen from './PublicProfileScreen';
 
@@ -67,7 +69,7 @@ export default function DirectChatScreen({ partner, onBack }: Props) {
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [showProfile, setShowProfile] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
     const didShowSub = Keyboard.addListener('keyboardDidShow', () => {
@@ -231,21 +233,7 @@ export default function DirectChatScreen({ partner, onBack }: Props) {
       const fileName = `dm/${userId}_${Date.now()}.${ext}`;
       const mimeType = getMimeType(ext, type);
 
-      const formData = new FormData();
-      formData.append('file', { uri, name: fileName.split('/').pop() || 'media', type: mimeType } as any);
-
-      const { data: { session } } = await supabase.auth.getSession();
-      const accessToken = session?.access_token;
-      if (!accessToken) throw new Error('No access token');
-
-      const uploadResponse = await fetch(
-        `https://cabsrxleafmowciqttmb.supabase.co/storage/v1/object/${MEDIA_BUCKET}/${fileName}`,
-        { method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'x-upsert': 'true' }, body: formData }
-      );
-      if (!uploadResponse.ok) throw new Error('Upload failed');
-
-      const { data: publicUrlData } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(fileName);
-      const mediaUrl = publicUrlData.publicUrl;
+      const mediaUrl = await envoyerFichier(MEDIA_BUCKET, fileName, uri, mimeType);
 
       const { error: insertError } = await supabase.from('direct_messages').insert({
         sender_id: userId, receiver_id: partner.id,
@@ -272,7 +260,7 @@ export default function DirectChatScreen({ partner, onBack }: Props) {
       const localFileName = `makker_${Date.now()}.${validExt}`;
       const destinationFile = new File(Paths.cache, localFileName);
       const downloadedFile = await File.downloadFileAsync(mediaUrl, destinationFile);
-      await MediaLibrary.createAssetAsync(downloadedFile.uri);
+      await MediaLibrary.Asset.create(downloadedFile.uri);
       Alert.alert(mediaType === 'video' ? 'Vidéo enregistrée' : 'Photo enregistrée', 'Ajoutée à ta galerie.');
     } catch (error) {
       Alert.alert('Erreur', "Impossible d'enregistrer le média.");

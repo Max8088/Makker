@@ -37,7 +37,7 @@ du reste : code, vérifications, Git, builds, envoi à TestFlight et suivi.
   6. Nouvelles fonctionnalités.
 
 ## Stack et structure
-- Expo SDK 54, React Native 0.81, React 19, TypeScript. Navigation : React Navigation
+- Expo SDK 58, React Native 0.88, React 19, TypeScript. Navigation : React Navigation
   (onglets en bas).
 - Backend : Supabase, projet `cabsrxleafmowciqttmb`. Il couvre l'auth (email, Apple,
   Google OAuth), Postgres, le Storage (bucket `avatars`), le Realtime (messages) et les
@@ -78,8 +78,9 @@ en base). Dans `sorties` :
 ## Règles techniques (leçons déjà apprises, ne pas les réapprendre)
 - Chaque appel Supabase async : `try/catch` + `finally { setLoading(false) }` + garde-fou
   `setTimeout` de 8 s + drapeau `isMounted`. Sans ça, les écrans restent bloqués en chargement.
-- Upload d'image sur iOS : `FormData` + `fetch` directement vers Supabase Storage
-  (`arrayBuffer()` échoue sur iOS).
+- Upload de photo ou vidéo : toujours passer par `envoyerFichier` (`lib/upload.ts`). Depuis
+  Expo 56, `fetch` refuse les fichiers `{ uri }` dans un `FormData`, et `arrayBuffer()` échoue
+  sur iOS.
 - Clavier du chat : `keyboardDidShow`, pas `keyboardWillShow`.
 - Realtime : ne pas rappeler `fetchMessages` après un insert (sinon les messages apparaissent
   en double).

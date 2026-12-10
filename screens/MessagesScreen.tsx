@@ -13,12 +13,14 @@ import {
   Modal,
   Dimensions,
   Keyboard,
+  type ScrollViewInstance,
 } from 'react-native';
 
 import * as ImagePicker from 'expo-image-picker';
 import { File, Paths } from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
 import { supabase } from '../lib/supabase';
+import { envoyerFichier } from '../lib/upload';
 
 import { useFocusEffect } from '@react-navigation/native';
 import PublicProfileScreen from './PublicProfileScreen';
@@ -177,7 +179,7 @@ export default function MessagesScreen({ onConversationsUpdated }: Props) {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'groupes' | 'prive'>('groupes');
   const [openDirectChat, setOpenDirectChat] = useState<{ id: string; prenom: string; nom: string; avatar_url?: string } | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const knownParticipantIds = useRef<{ [sortieId: string]: Set<string> }>({});
 
   // ─── Auto-scroll quand le clavier s'ouvre ──────────────────────────────────
@@ -751,40 +753,7 @@ const submitReport = async (msg: Message, reason: string) => {
       const fileName = `${openChat.id}/${userId}_${Date.now()}.${ext}`;
       const mimeType = getMimeType(ext, type);
 
-      const formData = new FormData();
-      formData.append('file', {
-        uri,
-        name: fileName.split('/').pop() || 'media',
-        type: mimeType,
-      } as any);
-
-      const { data: { session } } = await supabase.auth.getSession();
-      const accessToken = session?.access_token;
-
-      if (!accessToken) throw new Error('No access token');
-
-      const uploadResponse = await fetch(
-        `https://cabsrxleafmowciqttmb.supabase.co/storage/v1/object/${MEDIA_BUCKET}/${fileName}`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'x-upsert': 'true',
-          },
-          body: formData,
-        }
-      );
-
-      if (!uploadResponse.ok) {
-        const errText = await uploadResponse.text();
-        throw new Error(`Upload failed: ${errText}`);
-      }
-
-      const { data: publicUrlData } = supabase.storage
-        .from(MEDIA_BUCKET)
-        .getPublicUrl(fileName);
-
-      const mediaUrl = publicUrlData.publicUrl;
+      const mediaUrl = await envoyerFichier(MEDIA_BUCKET, fileName, uri, mimeType);
 
       const { error: insertError } = await supabase.from('messages').insert({
         sortie_id: openChat.id,
@@ -835,7 +804,7 @@ const submitReport = async (msg: Message, reason: string) => {
       const destinationFile = new File(Paths.cache, localFileName);
       const downloadedFile = await File.downloadFileAsync(mediaUrl, destinationFile);
 
-      await MediaLibrary.createAssetAsync(downloadedFile.uri);
+      await MediaLibrary.Asset.create(downloadedFile.uri);
 
       Alert.alert(
         mediaType === 'video' ? 'Vidéo enregistrée' : 'Photo enregistrée',

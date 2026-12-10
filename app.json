@@ -2,17 +2,11 @@
   "expo": {
     "name": "Makker",
     "slug": "makker",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "scheme": "makker",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.maximegilardone.makker",
@@ -30,7 +24,6 @@
         "backgroundColor": "#ffffff"
       },
       "package": "com.maximegilardone.makker",
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -40,7 +33,17 @@
       "expo-secure-store",
       "expo-apple-authentication",
       "@react-native-community/datetimepicker",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-status-bar",
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-logo.png",
+          "imageWidth": 80,
+          "backgroundColor": "#F4F3FF"
+        }
+      ]
     ],
     "extra": {
       "eas": {

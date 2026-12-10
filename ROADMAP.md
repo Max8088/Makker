@@ -18,10 +18,11 @@ _Dernière mise à jour : 10/12/2026_
 - Le schéma de la base est maintenant versionné dans `supabase/migrations/` (structure initiale
   du 10/12/2026).
 - Sécurité : base protégée le 10/12/2026 (RLS sur les 12 tables, stockage, fonctions de
-  notification). Test sur iPhone encore à faire.
+  notification). Testée sur iPhone par Maxime le 10/12/2026 (TestFlight 1.1.0, build 8).
 - La page `get-app/` du QR code des flyers est en ligne depuis le 10/12/2026.
 - Le ping anti-pause de la base est désactivé par GitHub depuis fin octobre (inactivité).
-- Expo : le projet est en SDK 54, la dernière version est le SDK 58.
+- Expo : le projet passe du SDK 54 au SDK 58 dans la PR `claude/expo-sdk-58`, testée sur
+  iPhone par Maxime (TestFlight 1.1.0, build 8), pas encore publiée sur l'App Store. L'app demande désormais iOS 16.4 au minimum.
 - EAS Update est à moitié préparé dans le code local (`expo-updates`, canaux), jamais livré.
 
 ## Urgent (hors priorités)
@@ -37,7 +38,8 @@ _Dernière mise à jour : 10/12/2026_
 |---|---|
 | ~~Règles d'accès (RLS), stockage et fonctions : écrites, testées et appliquées en production~~ (fait le 10/12/2026) | ~~gros~~ |
 | Renouveler la clé secrète des notifications (Maxime la régénère dans Supabase, Claude met à jour le Vault) | petit |
-| Tester chaque écran de l'app avec les nouvelles règles (feed, carte, chat, profil, partenaires) | petit |
+| ~~Tester l'app avec les nouvelles règles~~ (fait par Maxime le 10/12/2026) | ~~petit~~ |
+| Tester avec un 2e compte : message reçu en direct et notification | petit |
 | Médias des messages privés : passer dans un espace de stockage privé (liens signés) | moyen |
 | Messages « système » du chat : les créer côté base (trigger) plutôt que dans l'app | petit |
 | Protection contre les mots de passe déjà fuités (réglage Auth, à vérifier selon le plan Supabase) | petit |
@@ -49,8 +51,9 @@ _Dernière mise à jour : 10/12/2026_
 | Relire et merger la PR de sauvegarde du code local | petit |
 | ~~Versionner le schéma actuel de la base dans `supabase/migrations/`~~ (fait) | ~~moyen~~ |
 | Ajouter les clés étrangères manquantes (supprimer une sortie laisse ses messages en base) | petit |
-| Exclure `supabase/functions/` de la vérification TypeScript de l'app | petit |
-| Monter Expo du SDK 54 au SDK 58, un SDK à la fois | gros |
+| ~~Exclure `supabase/functions/` de la vérification TypeScript de l'app~~ (fait) | ~~petit~~ |
+| ~~Monter Expo du SDK 54 au SDK 58, un SDK à la fois~~ (fait et testé sur iPhone le 10/12/2026) | ~~gros~~ |
+| Sortir le projet de OneDrive : les outils d'Expo 58 n'y compilent plus sur le PC | petit |
 | Build de développement pour l'iPhone de Maxime | moyen |
 
 ## 3. Refonte de l'identité visuelle
@@ -69,6 +72,8 @@ _Dernière mise à jour : 10/12/2026_
 |---|---|
 | Compte Google Play Console (Maxime) | petit |
 | Premier build Android et contrôle sur émulateur | moyen |
+| Remplacer l'icône Android provisoire (grille d'exemple d'Expo) | petit |
+| Clé Google Maps pour la carte Android | petit |
 | Première mise en ligne manuelle dans la Play Console | moyen |
 | Brancher la page `get-app/` sur le Play Store | petit |
 
@@ -84,10 +89,14 @@ _Dernière mise à jour : 10/12/2026_
 | Tâche | Taille |
 |---|---|
 | Livrer partenaires, messages privés et notifications (déjà codés, à tester puis builder) | moyen |
+| Carte : appliquer les filtres et masquer les sorties passées (aujourd'hui sans effet) | petit |
 | Messages privés en temps réel : ajouter `direct_messages` à la publication Realtime | petit |
 
 ## Décisions
 
+- 10/12/2026 : l'écran de lancement affiche le logo Makker sur fond clair, à la place de la
+  grille d'exemple d'Expo (choix de Claude, à confirmer par Maxime pendant le test).
+- 10/12/2026 : quatre flyers validés par Maxime, un par public (vélo, Lyon, dimanche, running).
 - 10/12/2026 : une faille de sécurité n'est jamais décrite dans le dépôt avant d'être corrigée
   en production, car le dépôt GitHub est public.
 - 10/12/2026 : les partenariats acceptés sont visibles par tous les membres connectés (le
