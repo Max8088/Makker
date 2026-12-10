@@ -87,12 +87,14 @@ export default function App() {
   const [unreadConversations, setUnreadConversations] = useState(0);
 
   const checkOnboarding = async (userId: string) => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('profiles')
       .select('onboarding_completed')
       .eq('id', userId)
       .single();
 
+    // PGRST116 : pas encore de profil. Toute autre erreur (réseau…) ne doit pas renvoyer vers l'inscription.
+    if (error && error.code !== 'PGRST116') throw error;
     setNeedsOnboarding(data?.onboarding_completed !== true);
   };
 
@@ -191,14 +193,20 @@ export default function App() {
       });
 
     // Écoute les changements d'état d'authentification
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    // ATTENTION : cette fonction ne doit jamais attendre (await) un appel à Supabase. Supabase attend
+    // qu'elle se termine avant de répondre : l'app se bloquerait à chaque renouvellement de la connexion
+    // (toutes les heures, et au démarrage). Les appels partent donc juste après, avec setTimeout.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!isMounted) return;
       setIsLoggedIn(!!session);
-      if (session?.user) {
-        try { await checkOnboarding(session.user.id); } catch (e) { console.error('Erreur checkOnboarding:', e); }
+      if (!session?.user) return;
+      const userId = session.user.id;
+      setTimeout(async () => {
+        if (!isMounted) return;
+        try { await checkOnboarding(userId); } catch (e) { console.error('Erreur checkOnboarding:', e); }
         try { await checkUnreadConversations(); } catch (e) { console.error('Erreur checkUnreadConversations:', e); }
-        try { await registerPushToken(session.user.id); } catch (e) { console.error('Erreur registerPushToken:', e); }
-      }
+        try { await registerPushToken(userId); } catch (e) { console.error('Erreur registerPushToken:', e); }
+      }, 0);
     });
 
     // Listener : notification reçue quand l'app est au premier plan
