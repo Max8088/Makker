@@ -333,7 +333,8 @@ export default function PublicProfileScreen({ userId, onBack }: Props) {
   if (openDirectChat && profile) {
     return (
       <DirectChatScreen
-        partner={{ id: userId, prenom: profile.prenom, nom: profile.nom, avatar_url: profile.avatar_url }}
+        partner={{ id: userId, prenom: profile.prenom, avatar_url: profile.avatar_url }}
+        depuisProfil
         onBack={() => setOpenDirectChat(false)}
       />
     );
