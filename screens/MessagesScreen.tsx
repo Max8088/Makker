@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '../components/Avatars';
 import BarreEtat from '../components/BarreEtat';
@@ -12,7 +12,7 @@ import Icone from '../components/ui/Icone';
 import Texte from '../components/ui/Texte';
 import { chargerGroupes, chargerPrives, estPassee, quand, type ConversationPrivee, type Groupe } from '../lib/messagerie';
 import { photoDeSortie } from '../lib/photos';
-import { avecDelai, heureCourte, titreJour, titreSortie, type Personne } from '../lib/sorties';
+import { avecDelai, heureCourte, titreJour, titreSortie, type Personne, type Sortie } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
 import { MARGE, POLICES, RAYONS, TOUCHE, creerStyles, useCouleurs } from '../theme';
 import DirectChatScreen from './DirectChatScreen';
@@ -30,6 +30,8 @@ export default function MessagesScreen({ onConversationsUpdated }: Props) {
   const c = useCouleurs();
   const styles = useStyles();
   const navigation = useNavigation<any>();
+  /** Conversation demandée par une notification : une sortie, ou une personne en privé. */
+  const demande: { groupe?: string; prive?: string } | undefined = useRoute<any>().params;
   const haut = useSafeAreaInsets().top;
   const placeBarre = usePlaceBarre();
 
@@ -40,7 +42,7 @@ export default function MessagesScreen({ onConversationsUpdated }: Props) {
   const [rafraichit, setRafraichit] = useState(false);
   const [recherche, setRecherche] = useState<string | null>(null);
   const [toutesPassees, setToutesPassees] = useState(false);
-  const [groupeOuvert, setGroupeOuvert] = useState<Groupe | null>(null);
+  const [groupeOuvert, setGroupeOuvert] = useState<Sortie | null>(null);
   const [priveOuvert, setPriveOuvert] = useState<Personne | null>(null);
 
   const monte = useRef(true);
@@ -67,6 +69,26 @@ export default function MessagesScreen({ onConversationsUpdated }: Props) {
   }, []);
 
   useFocusEffect(useCallback(() => { charger(); }, [charger]));
+
+  useEffect(() => {
+    const { groupe, prive } = demande ?? {};
+    if (!groupe && !prive) return;
+    navigation.setParams({ groupe: undefined, prive: undefined });
+    const ouvrir = async () => {
+      try {
+        const table = groupe ? supabase.from('sorties').select('*').eq('id', groupe) : supabase.from('profiles').select('id, prenom, avatar_url').eq('id', prive!);
+        const { data, error } = await avecDelai(Promise.resolve(table.single()));
+        if (error) throw error;
+        if (!monte.current) return;
+        setGroupeOuvert(groupe ? (data as Sortie) : null);
+        setPriveOuvert(groupe ? null : (data as Personne));
+      } catch (e) {
+        // La sortie a pu être supprimée entre-temps : on reste sur la liste.
+        console.error('Erreur ouverture depuis une notification:', e);
+      }
+    };
+    ouvrir();
+  }, [demande, navigation]);
 
   const fermer = () => {
     setGroupeOuvert(null);
@@ -223,12 +245,12 @@ export default function MessagesScreen({ onConversationsUpdated }: Props) {
 
       {groupeOuvert && (
         <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-          <GroupChatScreen sortie={groupeOuvert} onBack={fermer} />
+          <GroupChatScreen key={groupeOuvert.id} sortie={groupeOuvert} onBack={fermer} />
         </View>
       )}
       {priveOuvert && (
         <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-          <DirectChatScreen partner={priveOuvert} onBack={fermer} />
+          <DirectChatScreen key={priveOuvert.id} partner={priveOuvert} onBack={fermer} />
         </View>
       )}
     </View>

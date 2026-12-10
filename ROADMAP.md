@@ -97,7 +97,7 @@ _Dernière mise à jour : 10/12/2026_
 
 | Tâche | Taille |
 |---|---|
-| Notification sur le téléphone quand on reçoit un message privé (il n'y en a pas aujourd'hui) | moyen |
+| Notification quand on reçoit un message privé (codé, migration `20261210000600_notification_messages_prives.sql` à appliquer) | moyen |
 | Carte : appliquer les filtres et masquer les sorties passées (aujourd'hui sans effet) | petit |
 
 ## Décisions

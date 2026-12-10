@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { View, Image, ActivityIndicator, Platform } from 'react-native';
 import { useFonts } from 'expo-font';
@@ -18,10 +18,12 @@ import AuthScreen from './screens/AuthScreen';
 import OnboardingScreen from './screens/OnboardingScreen';
 import BarreOnglets from './components/BarreOnglets';
 import { FournisseurTheme, MARQUE } from './theme';
+import { estOuverte } from './lib/conversationOuverte';
 import { compterNonLus } from './lib/messagerie';
 import { supabase } from './lib/supabase';
 
 const Tab = createBottomTabNavigator();
+const navigation = createNavigationContainerRef<any>();
 
 const POLICES_APP = {
   SpaceGrotesk_700Bold,
@@ -35,12 +37,12 @@ const POLICES_APP = {
 
 // ─── Config globale des notifications (affichage quand app au premier plan) ───
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
+  handleNotification: async ({ request }) => {
+    const { type, sortie_id, user_id } = request.content.data ?? {};
+    // La conversation est déjà à l'écran : le message s'y affiche, inutile de le signaler en plus.
+    const dejaVu = estOuverte(type === 'message' ? sortie_id : type === 'prive' ? user_id : null);
+    return { shouldShowBanner: !dejaVu, shouldShowList: !dejaVu, shouldPlaySound: !dejaVu, shouldSetBadge: true };
+  },
 });
 
 // ─── Enregistre le token push et le sauvegarde en base ───────────────────────
@@ -97,6 +99,8 @@ export default function App() {
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [unreadConversations, setUnreadConversations] = useState(0);
   const [policesPretes, erreurPolices] = useFonts(POLICES_APP);
+  const [navigationPrete, setNavigationPrete] = useState(false);
+  const notificationTouchee = Notifications.useLastNotificationResponse();
 
   const checkOnboarding = async (userId: string) => {
     const { data } = await supabase
@@ -195,6 +199,15 @@ export default function App() {
     return () => clearInterval(interval);
   }, [isLoggedIn, needsOnboarding, checkUnreadConversations]);
 
+  // Toucher la notification d'un message ouvre la conversation.
+  useEffect(() => {
+    if (!notificationTouchee || !isLoggedIn || needsOnboarding || !navigationPrete || !navigation.isReady()) return;
+    const { type, sortie_id, user_id } = notificationTouchee.notification.request.content.data ?? {};
+    if (type === 'message' && sortie_id) navigation.navigate('Messages', { groupe: sortie_id });
+    if (type === 'prive' && user_id) navigation.navigate('Messages', { prive: user_id });
+    Notifications.clearLastNotificationResponse();
+  }, [notificationTouchee, isLoggedIn, needsOnboarding, navigationPrete]);
+
   // Écran de chargement pendant la vérification de session et le chargement des polices.
   // Si les polices échouent, l'app s'ouvre quand même, avec celles de l'iPhone.
   if (loading || (!policesPretes && !erreurPolices)) {
@@ -218,7 +231,7 @@ export default function App() {
 
   return (
     <FournisseurTheme>
-      <NavigationContainer>
+      <NavigationContainer ref={navigation} onReady={() => setNavigationPrete(true)}>
         <Tab.Navigator backBehavior="history" tabBar={props => <BarreOnglets {...props} />} screenOptions={{ headerShown: false }}>
           <Tab.Screen name="Feed" component={FeedScreen} options={{ tabBarLabel: 'Sorties' }} />
           <Tab.Screen name="Map" component={MapScreen} options={{ tabBarLabel: 'Carte' }} />
