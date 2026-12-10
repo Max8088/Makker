@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { ajouterInscrits, type Personne, type Sortie, type SortieAffichee } from './sorties';
+import { ajouterInscrits, sortiesDe, type Personne, type SortieAffichee } from './sorties';
 
 /** Auteur des messages automatiques du chat. */
 export const SYSTEME = '00000000-0000-0000-0000-000000000000';
@@ -92,23 +92,8 @@ export type Groupe = SortieAffichee & { nonLus: number; dernier: { quand: string
 /** Une sortie passe dans « Passées » le lendemain de son départ. */
 export const estPassee = (s: { debut: Date }) => joursDepuis(s.debut) > 0;
 
-async function mesSorties(moi: string): Promise<Sortie[]> {
-  const [creees, parts] = await Promise.all([
-    supabase.from('sorties').select('*').eq('createur_id', moi),
-    supabase.from('participations').select('sortie_id').eq('user_id', moi),
-  ]);
-  if (creees.error) throw creees.error;
-  if (parts.error) throw parts.error;
-  const deja = new Set((creees.data ?? []).map(s => s.id));
-  const ids = [...new Set((parts.data ?? []).map(p => p.sortie_id))].filter(id => !deja.has(id));
-  if (ids.length === 0) return (creees.data ?? []) as Sortie[];
-  const rejointes = await supabase.from('sorties').select('*').in('id', ids);
-  if (rejointes.error) throw rejointes.error;
-  return [...(creees.data ?? []), ...(rejointes.data ?? [])] as Sortie[];
-}
-
 export async function chargerGroupes(moi: string): Promise<Groupe[]> {
-  const sorties = await ajouterInscrits(await mesSorties(moi));
+  const sorties = await ajouterInscrits(await sortiesDe(moi));
   if (sorties.length === 0) return [];
   const ids = sorties.map(s => s.id);
   const [lectures, messages] = await Promise.all([

@@ -136,7 +136,7 @@ export default function DirectChatScreen({ partner, onBack, depuisProfil }: Prop
 
   return (
     <View style={{ flex: 1, backgroundColor: c.fond }}>
-      <BarreEtat surFondClair={!c.sombre} />
+      {!profil && <BarreEtat surFondClair={!c.sombre} />}
       <SwipeBack onSwipeBack={onBack}>
         <Discussion
           entete={<EnteteChat titre={partner.prenom} detail="Voir le profil" visages={<Avatar personne={partner} taille={38} />} onRetour={onBack} onTitre={voirProfil} />}

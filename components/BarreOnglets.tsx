@@ -13,7 +13,7 @@ const ICONES_ONGLETS: Record<string, NomIcone> = {
 };
 
 /** Écrans déjà refaits : la barre flotte par-dessus. Les autres gardent leur place au-dessus d'elle. */
-const ECRANS_REFAITS = new Set(['Feed', 'Messages']);
+const ECRANS_REFAITS = new Set(['Feed', 'Messages', 'Profile']);
 
 const HAUTEUR = 66;
 const basDeBarre = (encoche: number) => (encoche > 0 ? Math.max(encoche - 8, 12) : 12);

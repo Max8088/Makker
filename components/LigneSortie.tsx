@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { NOMS_ETATS, NIVEAUX, etatSortie, heureCourte, infosSport, places, resume, titreSortie, type SortieAffichee } from '../lib/sorties';
+import { NOMS_ETATS, NIVEAUX, etatSortie, heureCourte, infosSport, jourCourt, places, resume, titreSortie, type SortieAffichee } from '../lib/sorties';
 import { photoDeSortie } from '../lib/photos';
 import { MARGE, MARQUE, POLICES, RAYONS, creerStyles, useCouleurs } from '../theme';
 import { PileAvatars } from './Avatars';
@@ -12,11 +12,15 @@ import Texte from './ui/Texte';
 const VIGNETTE = 86;
 
 /** Une sortie en une ligne, pour que la liste reste lisible même avec trente sorties. */
-export default function LigneSortie({ sortie, moi, onOuvrir }: { sortie: SortieAffichee; moi: string | null; onOuvrir: () => void }) {
+export default function LigneSortie({ sortie, moi, onOuvrir, avecJour }: {
+  sortie: SortieAffichee; moi: string | null; onOuvrir: () => void;
+  /** Montre le jour à la place de l'heure, quand la liste n'est pas déjà rangée par jour. */
+  avecJour?: boolean;
+}) {
   const c = useCouleurs();
   const styles = useStyles();
   const etat = etatSortie(sortie, moi);
-  const heure = heureCourte(sortie.debut);
+  const heure = avecJour ? jourCourt(sortie.debut) : heureCourte(sortie.debut);
   const titre = titreSortie(sortie);
   return (
     <Pressable
@@ -36,7 +40,7 @@ export default function LigneSortie({ sortie, moi, onOuvrir }: { sortie: SortieA
       <View style={styles.infos}>
         <View style={[styles.rang, styles.rangHaut]}>
           <Texte variante="nom" numberOfLines={2} style={styles.titre}>{titre}</Texte>
-          <Texte variante="heure">{heure}</Texte>
+          <Texte variante="heure" numberOfLines={1} style={styles.heure}>{heure}</Texte>
         </View>
         <View style={styles.details}>
           <Icone nom={infosSport(sortie.sport).icone} taille={18} poids="gras" couleur={c.texte} />
@@ -64,6 +68,7 @@ const useStyles = creerStyles(c => StyleSheet.create({
   rang: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   rangHaut: { alignItems: 'flex-start' },
   titre: { flexShrink: 1 },
+  heure: { flexShrink: 0 },
   details: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   resume: { flexShrink: 1 },
   qui: { flexDirection: 'row', alignItems: 'center', gap: 8 },

@@ -68,8 +68,10 @@ _Dernière mise à jour : 10/12/2026_
 | Espace de stockage `banque-photos` : à créer dans Supabase, puis y déposer les photos | petit |
 | Étape 3. Créer en 3 étapes, écran « Voici ton affiche », QR code, WhatsApp (codé, PR à valider) | gros |
 | Étape 3 bis. Partage de l'affiche en story Instagram (demande un nouveau build), « Changer la photo » (demande une colonne en base), page web par sortie | moyen |
-| Étape 4. Messages | moyen |
-| Étape 5. Profil : le mien et le profil public | moyen |
+| Étape 4. Messages (codé, PR à valider) | moyen |
+| Étape 5. Profil : le mien, celui des autres, réglages, notifications (codé, PR à valider) | moyen |
+| Étape 5 bis. Messages privés ouverts à tous : migration `20261210000500_messages_prives.sql` à appliquer (accord de Maxime) | petit |
+| Étape 5 ter. Fiabilité : l'organisateur confirme qui était là après la sortie (rien ne s'affiche avant) | moyen |
 | Étape 6. Carte : Google Maps en style nuit (compte Google Cloud à créer par Maxime) | moyen |
 | Plus tard : le tracé du parcours (GPX) sur la carte et la fiche | gros |
 
@@ -95,9 +97,8 @@ _Dernière mise à jour : 10/12/2026_
 
 | Tâche | Taille |
 |---|---|
-| Livrer partenaires, messages privés et notifications (déjà codés, à tester puis builder) | moyen |
+| Notification sur le téléphone quand on reçoit un message privé (il n'y en a pas aujourd'hui) | moyen |
 | Carte : appliquer les filtres et masquer les sorties passées (aujourd'hui sans effet) | petit |
-| Messages privés en temps réel : ajouter `direct_messages` à la publication Realtime | petit |
 
 ## Décisions
 
@@ -109,6 +110,8 @@ _Dernière mise à jour : 10/12/2026_
 - 10/12/2026 : pas de système d'amis en V1. Le profil public propose « Envoyer un message ».
   La fiabilité ne s'affiche qu'à partir de 3 sorties et si elle atteint 80 %.
 - 10/12/2026 : l'affiche partagée montre le niveau et un lien court ou un QR code vers la sortie.
+- 10/12/2026 : le profil public ne montre que le prénom, la ville et les sorties à venir. Les lieux
+  de départ habituels ne sont pas affichés, pour qu'on ne devine pas où la personne habite.
 - 10/12/2026 : la carte passera à Google Maps (Maxime crée le compte Google Cloud lui-même).
 - 10/12/2026 : noir et blanc. Les photos de la banque sont traitées une fois, à l'avance. Pour
   les photos importées, React Native 0.88 sait le faire en direct sur iPhone (`filter`).

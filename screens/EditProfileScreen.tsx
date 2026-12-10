@@ -1,0 +1,139 @@
+import React, { useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Avatar } from '../components/Avatars';
+import BarreEtat from '../components/BarreEtat';
+import BarreTitre from '../components/ui/BarreTitre';
+import Bouton from '../components/ui/Bouton';
+import Champ from '../components/ui/Champ';
+import FormulaireDefilant from '../components/ui/FormulaireDefilant';
+import Icone from '../components/ui/Icone';
+import Puce from '../components/ui/Puce';
+import Texte from '../components/ui/Texte';
+import { CRENEAUX, GENRES, NIVEAUX_PERSONNE, changerAvatar, lireCreneaux, type Profil } from '../lib/profils';
+import { LISTE_SPORTS, SPORTS, avecDelai } from '../lib/sorties';
+import { supabase } from '../lib/supabase';
+import { MARGE, creerStyles, useCouleurs } from '../theme';
+
+type Props = { profil: Profil; onBack: () => void; onModifie: () => void };
+
+export default function EditProfileScreen({ profil, onBack, onModifie }: Props) {
+  const c = useCouleurs();
+  const styles = useStyles();
+  const bas = useSafeAreaInsets().bottom;
+  const [depart] = useState({
+    prenom: profil.prenom ?? '', nom: profil.nom ?? '', ville: profil.ville ?? '', sport_principal: profil.sport_principal ?? 'route',
+    niveau: profil.niveau ?? 'intermediaire', genre: profil.genre ?? 'non_precise', creneaux: lireCreneaux(profil.creneaux),
+  });
+  const [p, setP] = useState(depart);
+  const [photo, setPhoto] = useState(profil.avatar_url ?? null);
+  const [envoiPhoto, setEnvoiPhoto] = useState(false);
+  const [enCours, setEnCours] = useState(false);
+  const modifie = JSON.stringify(p) !== JSON.stringify(depart);
+
+  const changerPhoto = async () => {
+    setEnvoiPhoto(true);
+    try {
+      const adresse = await changerAvatar(profil.id);
+      if (adresse) {
+        setPhoto(adresse);
+        onModifie();
+      }
+    } catch (e) {
+      console.error('Erreur photo de profil:', e);
+      Alert.alert('Photo non enregistrée', 'Vérifie ta connexion et réessaie.');
+    } finally {
+      setEnvoiPhoto(false);
+    }
+  };
+
+  const enregistrer = async () => {
+    if (!p.prenom.trim()) {
+      Alert.alert('Il manque ton prénom', 'C’est le nom que les autres voient.');
+      return;
+    }
+    setEnCours(true);
+    try {
+      const { error } = await avecDelai(Promise.resolve(supabase.from('profiles').update({
+        ...p, prenom: p.prenom.trim(), nom: p.nom.trim(), ville: p.ville.trim(), creneaux: JSON.stringify(p.creneaux),
+      }).eq('id', profil.id)));
+      if (error) throw error;
+      onModifie();
+      onBack();
+    } catch (e) {
+      console.error('Erreur enregistrement du profil:', e);
+      setEnCours(false);
+      Alert.alert('Profil non enregistré', 'Vérifie ta connexion et réessaie.');
+    }
+  };
+
+  const fermer = () => {
+    if (!modifie) { onBack(); return; }
+    Alert.alert('Quitter sans enregistrer ?', 'Tes changements seront perdus.', [
+      { text: 'Rester', style: 'cancel' },
+      { text: 'Quitter', style: 'destructive', onPress: onBack },
+    ]);
+  };
+
+  const choix = (titre: string, liste: Record<string, string>, actif: (id: string) => boolean, choisir: (id: string) => void, aide?: string) => (
+    <View style={styles.bloc}>
+      <Texte variante="corpsFort">{titre}</Texte>
+      {aide && <Texte variante="detail" couleur="texteDoux">{aide}</Texte>}
+      <View style={styles.puces}>
+        {Object.entries(liste).map(([id, nom]) => (
+          <Puce key={id} titre={nom} icone={id in SPORTS ? SPORTS[id as keyof typeof SPORTS].icone : undefined} active={actif(id)} onPress={() => choisir(id)} />
+        ))}
+      </View>
+    </View>
+  );
+
+  return (
+    <>
+      <BarreEtat surFondClair={!c.sombre} />
+      <FormulaireDefilant
+        entete={<BarreTitre titre="Mon profil" icone="x" onRetour={fermer} />}
+        pied={modifie && (
+          <View style={[styles.pied, { paddingBottom: Math.max(bas, 16) }]}>
+            <Bouton titre="Enregistrer" enCours={enCours} onPress={enregistrer} />
+          </View>
+        )}
+      >
+        <Pressable style={styles.photo} onPress={changerPhoto} disabled={envoiPhoto} accessibilityRole="button" accessibilityLabel="Changer ma photo">
+          <Avatar personne={{ id: profil.id, prenom: p.prenom, avatar_url: photo }} taille={96} />
+          <View style={styles.photoTexte}>
+            {envoiPhoto ? <ActivityIndicator color={c.texte} /> : <Icone nom="camera" taille={22} />}
+            <Texte variante="corpsFort">{envoiPhoto ? 'Envoi de la photo' : 'Changer ma photo'}</Texte>
+          </View>
+        </Pressable>
+
+        <View style={styles.bloc}>
+          <Texte variante="corpsFort">Prénom</Texte>
+          <Champ value={p.prenom} onChangeText={prenom => setP({ ...p, prenom })} autoComplete="given-name" maxLength={30} returnKeyType="done" />
+        </View>
+        <View style={styles.bloc}>
+          <Texte variante="corpsFort">Nom</Texte>
+          <Champ value={p.nom} onChangeText={nom => setP({ ...p, nom })} autoComplete="family-name" maxLength={40} returnKeyType="done" />
+        </View>
+        <View style={styles.bloc}>
+          <Texte variante="corpsFort">Ville</Texte>
+          <Champ icone="map-pin" value={p.ville} onChangeText={ville => setP({ ...p, ville })} placeholder="Lyon" maxLength={40} returnKeyType="done" />
+        </View>
+
+        {choix('Sport principal', Object.fromEntries(LISTE_SPORTS.map(s => [s, SPORTS[s].nom])), id => p.sport_principal === id, id => setP({ ...p, sport_principal: id }))}
+        {choix('Niveau', NIVEAUX_PERSONNE, id => p.niveau === id, id => setP({ ...p, niveau: id }))}
+        {choix('Quand sors-tu ?', CRENEAUX, id => p.creneaux.includes(id), id => setP({
+          ...p, creneaux: Object.keys(CRENEAUX).filter(x => (x === id ? !p.creneaux.includes(x) : p.creneaux.includes(x))),
+        }))}
+        {choix('Genre', GENRES, id => p.genre === id, id => setP({ ...p, genre: id }), 'Sert aux sorties réservées aux femmes ou aux hommes.')}
+      </FormulaireDefilant>
+    </>
+  );
+}
+
+const useStyles = creerStyles(c => StyleSheet.create({
+  bloc: { gap: 10 },
+  puces: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  photo: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  photoTexte: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pied: { paddingHorizontal: MARGE, paddingTop: 12, backgroundColor: c.fond, borderTopWidth: 1, borderTopColor: c.filet },
+}));
