@@ -97,7 +97,7 @@ _Dernière mise à jour : 10/12/2026_
 
 | Tâche | Taille |
 |---|---|
-| Notification quand on reçoit un message privé (codé, migration `20261210000600_notification_messages_prives.sql` à appliquer) | moyen |
+| Notification quand on reçoit un message privé (migration `20261210000600_notification_messages_prives.sql` appliquée par Maxime le 10/12/2026, PR à valider) | moyen |
 | Carte : appliquer les filtres et masquer les sorties passées (aujourd'hui sans effet) | petit |
 
 ## Décisions
