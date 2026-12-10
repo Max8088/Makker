@@ -17,8 +17,8 @@ _Dernière mise à jour : 10/12/2026_
   15 profils et 54 sorties.
 - Le schéma de la base est maintenant versionné dans `supabase/migrations/` (structure initiale
   du 10/12/2026).
-- Sécurité : audit fait le 10/12/2026. Le détail a été transmis à Maxime en dehors du dépôt,
-  parce que le dépôt est public.
+- Sécurité : base protégée le 10/12/2026 (RLS sur les 12 tables, stockage, fonctions de
+  notification). Test sur iPhone encore à faire.
 - La page `get-app/` du QR code des flyers renvoie une erreur 404 : corrigée dans la PR #2.
 - Le ping anti-pause de la base est désactivé par GitHub depuis fin octobre (inactivité).
 - Expo : le projet est en SDK 54, la dernière version est le SDK 58.
@@ -35,8 +35,8 @@ _Dernière mise à jour : 10/12/2026_
 
 | Tâche | Taille |
 |---|---|
-| ~~Écrire les règles d'accès (RLS), du stockage et des fonctions~~ : prêt, 114 tests locaux OK | ~~gros~~ |
-| Appliquer les migrations de sécurité en production (après accord), puis déployer les 2 Edge Functions | petit |
+| ~~Règles d'accès (RLS), stockage et fonctions : écrites, testées et appliquées en production~~ (fait le 10/12/2026) | ~~gros~~ |
+| Renouveler la clé secrète des notifications (Maxime la régénère dans Supabase, Claude met à jour le Vault) | petit |
 | Tester chaque écran de l'app avec les nouvelles règles (feed, carte, chat, profil, partenaires) | petit |
 | Médias des messages privés : passer dans un espace de stockage privé (liens signés) | moyen |
 | Messages « système » du chat : les créer côté base (trigger) plutôt que dans l'app | petit |
@@ -88,8 +88,7 @@ _Dernière mise à jour : 10/12/2026_
 
 ## Décisions
 
-- 10/12/2026 : les détails de sécurité ne sont pas écrits dans le dépôt tant qu'ils ne sont
-  pas corrigés, car le dépôt GitHub est public. La branche `claude/securite-base` n'est
-  poussée qu'après application en production.
+- 10/12/2026 : une faille de sécurité n'est jamais décrite dans le dépôt avant d'être corrigée
+  en production, car le dépôt GitHub est public.
 - 10/12/2026 : les partenariats acceptés sont visibles par tous les membres connectés (le
   profil public affiche le nombre de partenaires). Les demandes en attente restent privées.
