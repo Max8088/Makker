@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, StyleSheet, View } from 'react-native';
+import { Alert, AppState, Keyboard, StyleSheet, View } from 'react-native';
 import { Avatar } from '../components/Avatars';
 import { useBarreMasquee } from '../components/BarreOnglets';
 import BarreEtat from '../components/BarreEtat';
@@ -134,7 +134,11 @@ export default function DirectChatScreen({ partner, onBack, depuisProfil }: Prop
     ]);
   };
 
-  const voirProfil = () => (depuisProfil ? onBack() : setProfil(true));
+  const voirProfil = () => {
+    Keyboard.dismiss();
+    if (depuisProfil) onBack();
+    else setProfil(true);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: c.fond }}>

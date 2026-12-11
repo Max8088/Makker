@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
+import * as WebBrowser from 'expo-web-browser';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '../components/Avatars';
 import BarreEtat from '../components/BarreEtat';
@@ -77,7 +78,13 @@ export default function SettingsScreen({ profil, onBack, onModifie }: Props) {
     ],
   );
 
-  const ouvrir = (adresse: string) => Linking.openURL(adresse).catch(e => console.error('Erreur ouverture:', e));
+  // La page s'ouvre par-dessus l'app : on revient en un geste.
+  const ouvrir = (adresse: string) => {
+    WebBrowser.openBrowserAsync(adresse).catch(e => {
+      console.error('Erreur ouverture:', e);
+      Linking.openURL(adresse).catch(() => {});
+    });
+  };
 
   const ligne = (icone: NomIcone, titre: string, action: () => void, inactif?: boolean) => (
     <Pressable

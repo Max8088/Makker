@@ -50,7 +50,7 @@ export default function ProfileScreen() {
   const charger = useCallback(async () => {
     try {
       const { data: { session } } = await avecDelai(supabase.auth.getSession());
-      if (!session) return;
+      if (!session) throw new Error('Connexion indisponible');
       const id = session.user.id;
       const [p, sorties] = await avecDelai(Promise.all([chargerMonProfil(id), sortiesDe(id)]));
       const prochaines = await avecDelai(ajouterInscrits(sorties.filter(estAVenir)));

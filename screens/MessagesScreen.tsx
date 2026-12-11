@@ -54,7 +54,7 @@ export default function MessagesScreen({ onConversationsUpdated }: Props) {
   const charger = useCallback(async () => {
     try {
       const { data: { session } } = await avecDelai(supabase.auth.getSession());
-      if (!session) return;
+      if (!session) throw new Error('Connexion indisponible');
       const [g, p] = await avecDelai(Promise.all([chargerGroupes(session.user.id), chargerPrives(session.user.id)]));
       if (!monte.current) return;
       setGroupes(g);

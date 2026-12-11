@@ -14,7 +14,7 @@ import Texte from '../components/ui/Texte';
 import { invitation } from '../lib/partage';
 import { photoDeSortie } from '../lib/photos';
 import {
-  NIVEAUX, ajouterInscrits, avecDelai, chiffres, dateComplete, debutSortie, etatSortie, infosSport, places,
+  NIVEAUX, ajouterInscrits, avecDelai, chiffres, dateComplete, debutSortie, estAVenir, etatSortie, infosSport, places,
   rejoindre, seRetirer, titreSortie, type Sortie, type SortieAffichee,
 } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
@@ -128,6 +128,7 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
   if (profil) return <PublicProfileScreen userId={profil} onBack={() => setProfil(null)} />;
 
   const etat = etatSortie(sortie, moi);
+  const passee = !estAVenir(sortie);
   const sport = infosSport(sortie.sport);
   const niveau = NIVEAUX[sortie.niveau]?.nom.toLowerCase();
   const photo = photoDeSortie(sortie);
@@ -135,6 +136,12 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
   const situee = !!sortie.latitude && !!sortie.longitude;
   const hauteurPhoto = 244 + haut;
   const libres = sortie.participants_max ? Math.max(0, sortie.participants_max - sortie.inscrits.length) : 0;
+
+  const corbeille = (
+    <Pressable style={styles.corbeille} onPress={supprimer} accessibilityRole="button" accessibilityLabel="Supprimer la sortie">
+      <Icone nom="trash" taille={24} />
+    </Pressable>
+  );
 
   return (
     <SwipeBack onSwipeBack={onBack}>
@@ -169,7 +176,7 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
             </View>
 
             <View style={styles.titreRang}>
-              <Texte variante="sousTitre" accessibilityRole="header">Ils y vont</Texte>
+              <Texte variante="sousTitre" accessibilityRole="header">{passee ? 'Ils y étaient' : 'Ils y vont'}</Texte>
               {prete && <Texte variante="detail" couleur="texteDoux">{places(sortie)}</Texte>}
             </View>
           </View>
@@ -185,7 +192,7 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
                 {p.id === sortie.createur_id && <Texte variante="onglet" couleur="texteDoux" maxFontSizeMultiplier={1}>organise</Texte>}
               </Pressable>
             ))}
-            {prete && etat === 'ouverte' && (
+            {prete && etat === 'ouverte' && !passee && (
               <Pressable style={styles.personne} onPress={jeViens} disabled={enCours} accessibilityRole="button" accessibilityLabel="Rejoindre la sortie">
                 <View style={styles.placeLibre}><Icone nom="plus" taille={22} poids="gras" /></View>
                 <Texte variante="petit" style={styles.prenom}>Toi ?</Texte>
@@ -257,12 +264,15 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
         <View style={[styles.pied, { paddingBottom: Math.max(bas, 16) }]}>
           {!prete ? (
             <Bouton titre="" enCours />
+          ) : passee ? (
+            <View style={styles.rangBoutons}>
+              <View style={[styles.complet, { flex: 1 }]}><Texte variante="bouton" couleur="texteDoux">Sortie terminée</Texte></View>
+              {etat === 'organise' && corbeille}
+            </View>
           ) : etat === 'organise' ? (
             <View style={styles.rangBoutons}>
               <Bouton titre="Modifier ma sortie" icone="pencil-simple" style={{ flex: 1 }} onPress={() => setModifier(true)} />
-              <Pressable style={styles.corbeille} onPress={supprimer} accessibilityRole="button" accessibilityLabel="Supprimer la sortie">
-                <Icone nom="trash" taille={24} />
-              </Pressable>
+              {corbeille}
             </View>
           ) : etat === 'inscrit' ? (
             <View style={styles.rangBoutons}>
