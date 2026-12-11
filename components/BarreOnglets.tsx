@@ -12,9 +12,6 @@ const ICONES_ONGLETS: Record<string, NomIcone> = {
   Feed: 'list-bullets', Map: 'map-trifold', Create: 'plus', Messages: 'chat-circle', Profile: 'user',
 };
 
-/** Écrans déjà refaits : la barre flotte par-dessus. Les autres gardent leur place au-dessus d'elle. */
-const ECRANS_REFAITS = new Set(['Feed', 'Messages', 'Profile']);
-
 const HAUTEUR = 66;
 const basDeBarre = (encoche: number) => (encoche > 0 ? Math.max(encoche - 8, 12) : 12);
 
@@ -51,13 +48,9 @@ export default function BarreOnglets({ state, descriptors, navigation }: BottomT
   const style = StyleSheet.flatten(descriptors[ecran.key].options.tabBarStyle) as { display?: string } | undefined;
 
   if (style?.display === 'none') return null;
-  const flottante = ECRANS_REFAITS.has(ecran.name);
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={flottante ? [styles.flottante, { bottom: bas }] : [styles.posee, { paddingBottom: bas }]}
-    >
+    <View pointerEvents="box-none" style={[styles.flottante, { bottom: bas }]}>
       <View style={styles.barre}>
         {state.routes.map((route, i) => {
           const options = descriptors[route.key].options;
@@ -110,7 +103,6 @@ export default function BarreOnglets({ state, descriptors, navigation }: BottomT
 
 const useStyles = creerStyles(c => StyleSheet.create({
   flottante: { position: 'absolute', left: 16, right: 16 },
-  posee: { paddingHorizontal: 16, paddingTop: 8, backgroundColor: c.fond },
   barre: {
     height: HAUTEUR, borderRadius: HAUTEUR / 2, flexDirection: 'row', alignItems: 'center',
     justifyContent: 'space-between', paddingHorizontal: 6,

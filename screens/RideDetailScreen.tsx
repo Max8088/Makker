@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '../components/Avatars';
 import BarreEtat from '../components/BarreEtat';
+import Carte from '../components/Carte';
 import { useBarreMasquee } from '../components/BarreOnglets';
 import { PhotoEntete } from '../components/PhotoCadree';
 import SwipeBack from '../components/SwipeBack';
@@ -217,14 +218,13 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
             >
               {situee && (
                 <View pointerEvents="none">
-                  <MapView
+                  <Carte
                     style={styles.carte}
-                    userInterfaceStyle={c.sombre ? 'dark' : 'light'}
                     initialRegion={{ latitude: sortie.latitude!, longitude: sortie.longitude!, latitudeDelta: 0.012, longitudeDelta: 0.012 }}
-                    scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false}
+                    scrollEnabled={false} zoomEnabled={false}
                   >
                     <Marker coordinate={{ latitude: sortie.latitude!, longitude: sortie.longitude! }} pinColor={c.accent} />
-                  </MapView>
+                  </Carte>
                 </View>
               )}
               <View style={styles.lieu}>
