@@ -4,11 +4,11 @@ Pour ajouter une icône : ajouter son nom (https://phosphoricons.com) dans NOMS,
     npm i @phosphor-icons/web --prefix <dossier>   et   python scripts/icones.py <dossier>
 """
 import re, subprocess, sys, pathlib
-NOMS = """arrow-clockwise arrow-left bell bicycle calendar-blank camera caret-down caret-left caret-right caret-up
-chat-circle check clock copy dots-three download-simple eye eye-slash flag gear-six gender-female gender-male
+NOMS = """arrow-clockwise arrow-left bell calendar-check bicycle calendar-blank camera caret-down caret-left caret-right caret-up
+chat-circle check clock copy dots-three download-simple envelope-simple eye eye-slash file-text flag gear-six gender-female gender-male
 handshake image instagram-logo link-simple list-bullets lock-simple magnifying-glass map-pin map-trifold minus
-mountains navigation-arrow paper-plane-right path pencil-simple person-simple-hike person-simple-run plus qr-code
-seal-check share-network sign-out sliders-horizontal sun trash user users-three warning-circle whatsapp-logo
+mountains navigation-arrow paper-plane-right path pencil-simple person-simple-hike person-simple-run plus prohibit qr-code
+seal-check share-network shield-check sign-out sliders-horizontal sun trash user users-three video-camera warning-circle whatsapp-logo
 wifi-slash x""".split()
 POIDS = {'regular': ('Phosphor.ttf', 'MakkerIcones'), 'bold': ('Phosphor-Bold.ttf', 'MakkerIconesGras'), 'fill': ('Phosphor-Fill.ttf', 'MakkerIconesPlein')}
 src = pathlib.Path(sys.argv[1]) / 'node_modules/@phosphor-icons/web/src'

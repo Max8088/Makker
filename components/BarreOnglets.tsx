@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MARQUE, creerStyles, useCouleurs } from '../theme';
 import type { NomIcone } from '../theme/icones';
@@ -13,7 +13,7 @@ const ICONES_ONGLETS: Record<string, NomIcone> = {
 };
 
 /** Écrans déjà refaits : la barre flotte par-dessus. Les autres gardent leur place au-dessus d'elle. */
-const ECRANS_REFAITS = new Set(['Feed']);
+const ECRANS_REFAITS = new Set(['Feed', 'Messages']);
 
 const HAUTEUR = 66;
 const basDeBarre = (encoche: number) => (encoche > 0 ? Math.max(encoche - 8, 12) : 12);
@@ -23,13 +23,23 @@ export function usePlaceBarre() {
   return HAUTEUR + basDeBarre(useSafeAreaInsets().bottom) + 16;
 }
 
-/** Masque la barre tant que le composant est affiché (fiche d'une sortie, par exemple). */
+// Plusieurs écrans empilés peuvent masquer la barre (un chat, puis la fiche ouverte depuis ce chat) :
+// elle revient quand le dernier se ferme.
+const masques = new Map<string, number>();
+
+/** Masque la barre tant que le composant est affiché (fiche d'une sortie, conversation…). */
 export function useBarreMasquee() {
   const navigation = useNavigation();
+  const { key } = useRoute();
   useEffect(() => {
+    masques.set(key, (masques.get(key) ?? 0) + 1);
     navigation.setOptions({ tabBarStyle: { display: 'none' } });
-    return () => navigation.setOptions({ tabBarStyle: undefined });
-  }, [navigation]);
+    return () => {
+      const reste = (masques.get(key) ?? 1) - 1;
+      masques.set(key, reste);
+      if (reste === 0) navigation.setOptions({ tabBarStyle: undefined });
+    };
+  }, [navigation, key]);
 }
 
 /** Barre d'onglets flottante. */
