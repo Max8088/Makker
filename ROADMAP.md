@@ -65,7 +65,7 @@ _Dernière mise à jour : 10/12/2026_
 | ~~Valider les six planches de la direction 3~~ (validées le 10/12/2026) | ~~petit~~ |
 | ~~Étape 1. Système : thème, polices, icônes, barre d'onglets~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
 | ~~Étape 2. Sorties et fiche, avec les états et l'écran vide~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
-| Espace de stockage `banque-photos` : à créer dans Supabase, puis y déposer les photos | petit |
+| ~~Espace de stockage `banque-photos`~~ (créé et rempli par Maxime le 11/12/2026, 16 photos) | ~~petit~~ |
 | ~~Étape 3. Créer en 3 étapes, écran « Voici ton affiche », QR code, WhatsApp~~ (testée par Maxime le 10/12/2026) | ~~gros~~ |
 | Étape 3 bis. Partage de l'affiche en story Instagram (demande un nouveau build), « Changer la photo » (demande une colonne en base), page web par sortie | moyen |
 | ~~Étape 4. Messages~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
@@ -112,7 +112,8 @@ _Dernière mise à jour : 10/12/2026_
   La fiabilité ne s'affiche qu'à partir de 3 sorties et si elle atteint 80 %.
 - 10/12/2026 : l'affiche partagée montre le niveau et un lien court ou un QR code vers la sortie.
 - 11/12/2026 : toutes les étapes de la refonte sont réunies dans `claude/refonte-design`. La PR finale vers
-  `main` attend les photos en ligne et l'accord de Maxime.
+  `main` attend l'accord de Maxime. Prochaine publication sur l'App Store : la refonte, en 1.2.0 (la 1.1.0 reste
+  sur TestFlight).
 - 10/12/2026 : blocage au démarrage corrigé dans la 1.1.0 (build 9), envoyée sur TestFlight.
 - 10/12/2026 : la carte ne demande la position que si on touche « Autour de moi ».
 - 10/12/2026 : on peut écrire en privé à quelqu'un avec qui on a une sortie en commun, à
