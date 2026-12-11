@@ -1,0 +1,8 @@
+<!-- Supabase > Authentication > Emails > Confirm sign up. Objet : Confirme ton adresse -->
+<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#101126">
+  <h2 style="margin:0 0 12px">Bienvenue sur Makker</h2>
+  <p>Écris ce code dans l'app pour confirmer ton adresse :</p>
+  <p style="font-size:34px;font-weight:bold;letter-spacing:6px;color:#5246E5;margin:16px 0">{{ .Token }}</p>
+  <p>Ou touche ce lien depuis ton téléphone : <a href="{{ .ConfirmationURL }}" style="color:#5246E5">confirmer mon adresse</a>.</p>
+  <p style="color:#5C5F86">Tu n'as pas créé de compte ? Ignore cet e-mail.</p>
+</div>
