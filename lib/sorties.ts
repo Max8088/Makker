@@ -66,6 +66,16 @@ export function titreJour(d: Date): string {
   return `${JOURS[d.getDay()]} ${d.getDate()}${memeMois ? '' : ` ${MOIS[d.getMonth()]}`}`;
 }
 
+/** « Dim. 13 », « Sam. 2 janv. » */
+export function jourCourt(d: Date): string {
+  const n = joursAvant(d);
+  if (n === 0) return 'Aujourd’hui';
+  if (n === 1) return 'Demain';
+  const auj = new Date();
+  const memeMois = d.getMonth() === auj.getMonth() && d.getFullYear() === auj.getFullYear();
+  return `${JOURS[d.getDay()].slice(0, 3)}.\u00a0${d.getDate()}${memeMois ? '' : `\u00a0${MOIS_COURTS[d.getMonth()]}`}`;
+}
+
 /** Titre d'affiche : « Dimanche, 9 h » dans la semaine, « Dim. 20 déc., 9 h » au-delà. */
 export function titreAffiche(d: Date): string {
   const n = joursAvant(d);
@@ -149,12 +159,35 @@ export async function ajouterInscrits(sorties: Sortie[]): Promise<SortieAffichee
   });
 }
 
-/** Les sorties à venir, de la plus proche à la plus lointaine. Une sortie disparaît deux heures après son départ. */
+/** Une sortie reste « à venir » jusqu'à deux heures après son départ. */
+export const estAVenir = (s: Pick<Sortie, 'date_sortie' | 'heure'>) => debutSortie(s).getTime() > Date.now() - 2 * 3600 * 1000;
+
+/** Toutes les sorties d'une personne, passées et à venir : celles qu'elle organise et celles qu'elle a rejointes. */
+export async function sortiesDe(qui: string): Promise<Sortie[]> {
+  const [creees, parts] = await Promise.all([
+    supabase.from('sorties').select('*').eq('createur_id', qui),
+    supabase.from('participations').select('sortie_id').eq('user_id', qui),
+  ]);
+  if (creees.error) throw creees.error;
+  if (parts.error) throw parts.error;
+  const deja = new Set((creees.data ?? []).map(s => s.id));
+  const ids = [...new Set((parts.data ?? []).map(p => p.sortie_id))].filter(id => !deja.has(id));
+  if (ids.length === 0) return (creees.data ?? []) as Sortie[];
+  const rejointes = await supabase.from('sorties').select('*').in('id', ids);
+  if (rejointes.error) throw rejointes.error;
+  return [...(creees.data ?? []), ...(rejointes.data ?? [])] as Sortie[];
+}
+
+/** Les sorties à venir, de la plus proche à la plus lointaine, sans celles des personnes bloquées. */
 export async function chargerSorties(): Promise<SortieAffichee[]> {
-  const { data, error } = await supabase.from('sorties').select('*');
+  // La base ne donne à chacun que ses propres blocages.
+  const [{ data, error }, blocages] = await Promise.all([
+    supabase.from('sorties').select('*'),
+    supabase.from('blocked_users').select('blocked_id'),
+  ]);
   if (error) throw error;
-  const limite = Date.now() - 2 * 3600 * 1000;
-  const aVenir = ((data ?? []) as Sortie[]).filter(s => debutSortie(s).getTime() > limite);
+  const bloques = new Set((blocages.data ?? []).map(b => b.blocked_id));
+  const aVenir = ((data ?? []) as Sortie[]).filter(s => estAVenir(s) && !bloques.has(s.createur_id));
   return (await ajouterInscrits(aVenir)).sort((a, b) => a.debut.getTime() - b.debut.getTime());
 }
 

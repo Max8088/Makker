@@ -87,7 +87,7 @@ export default function FeedScreen() {
       setMoi(id);
       const [profil, notifs] = await avecDelai(Promise.all([
         supabase.from('profiles').select('genre').eq('id', id).single(),
-        supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', id).eq('read', false),
+        supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', id).eq('type', 'new_participant').eq('read', false),
       ]));
       if (!monte.current) return;
       if (profil.data?.genre) setGenre(profil.data.genre);

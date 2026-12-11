@@ -229,9 +229,7 @@ export default function App() {
           >
             {() => <MessagesScreen onConversationsUpdated={checkUnreadConversations} />}
           </Tab.Screen>
-          <Tab.Screen name="Profile" options={{ tabBarLabel: 'Profil' }}>
-            {() => <ProfileScreen onForceOnboarding={() => setNeedsOnboarding(true)} />}
-          </Tab.Screen>
+          <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: 'Profil' }} />
         </Tab.Navigator>
       </NavigationContainer>
     </FournisseurTheme>

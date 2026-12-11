@@ -45,6 +45,8 @@ export const PHOTO_ACCUEIL = BANQUE[1];
 
 export const adressePhoto = (p: Photo, mini = false) => `${ADRESSE}/${p.nom}${mini ? '-mini' : ''}.jpg`;
 
+const graine = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+
 /** Choisit la photo selon le sport et le lieu. Une même sortie garde toujours la même photo. */
 export function photoDeSortie(s: Pick<Sortie, 'id' | 'sport' | 'titre' | 'lieu' | 'lieu_rencontre'>): Photo | null {
   const duSport = BANQUE.filter(p => p.sports.includes(s.sport as Sport));
@@ -52,6 +54,12 @@ export function photoDeSortie(s: Pick<Sortie, 'id' | 'sport' | 'titre' | 'lieu' 
   const duLieu = duSport.filter(p => p.lieux?.test(texte));
   const choix = duLieu.length ? duLieu : duSport.filter(p => !p.lieux);
   if (choix.length === 0) return null;
-  const graine = [...s.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
-  return choix[graine % choix.length];
+  return choix[graine(s.id) % choix.length];
+}
+
+/** Photo en tête d'un profil, selon le sport. Une même personne garde toujours la même. */
+export function photoDeProfil(p: { id: string; sport_principal: string | null }): Photo {
+  const duSport = BANQUE.filter(x => x.sports.includes(p.sport_principal as Sport));
+  const choix = duSport.length ? duSport : BANQUE;
+  return choix[graine(p.id) % choix.length];
 }

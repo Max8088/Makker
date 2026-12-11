@@ -262,7 +262,7 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
 
   return (
     <View style={styles.page}>
-      {!fiche && <BarreEtat surFondClair={!c.sombre} />}
+      {!fiche && !profil && <BarreEtat surFondClair={!c.sombre} />}
       <SwipeBack onSwipeBack={onBack}>
         <Discussion
           groupe entete={entete} messages={messages} chargement={chargement} moi={moi} personnes={connus} envoiMedia={envoiMedia}
