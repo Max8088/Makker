@@ -3,7 +3,7 @@ import {
   Alert, Image, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, View,
   useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AfficheSortie from '../components/AfficheSortie';
 import BarreEtat from '../components/BarreEtat';
@@ -16,7 +16,7 @@ import Puce from '../components/ui/Puce';
 import Texte from '../components/ui/Texte';
 import { correspond, defaultFilters, nombreFiltres, visiblePour, type Filters } from '../lib/filtres';
 import { PHOTO_ACCUEIL, photoDeSortie } from '../lib/photos';
-import { LISTE_SPORTS, SPORTS, avecDelai, chargerSorties, rejoindre, titreJour, type SortieAffichee } from '../lib/sorties';
+import { LISTE_SPORTS, SPORTS, avecDelai, chargerSorties, rejoindre, titreJour, type Sortie, type SortieAffichee } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
 import { MARGE, creerStyles, useAmbiance, useCouleurs } from '../theme';
 import FiltersSheet from './FiltersSheet';
@@ -29,6 +29,7 @@ export default function FeedScreen() {
   const c = useCouleurs();
   const styles = useStyles();
   const navigation = useNavigation<any>();
+  const aOuvrir: Sortie | undefined = useRoute<any>().params?.ouvrir;
   const { changerAmbiance } = useAmbiance();
   const { width: largeur, height: hauteurEcran } = useWindowDimensions();
   const haut = useSafeAreaInsets().top;
@@ -48,7 +49,14 @@ export default function FeedScreen() {
   const [photoAffichee, setPhotoAffichee] = useState(false);
   const [voirFiltres, setVoirFiltres] = useState(false);
   const [voirNotifs, setVoirNotifs] = useState(false);
-  const [ouverte, setOuverte] = useState<SortieAffichee | null>(null);
+  const [ouverte, setOuverte] = useState<Sortie | null>(null);
+
+  // Une sortie vient d'être créée : on l'ouvre.
+  useEffect(() => {
+    if (!aOuvrir) return;
+    setOuverte(aOuvrir);
+    navigation.setParams({ ouvrir: undefined });
+  }, [aOuvrir, navigation]);
 
   const monte = useRef(true);
   useEffect(() => {
