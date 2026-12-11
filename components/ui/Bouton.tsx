@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, type StyleProp, type ViewStyle } from 'react-native';
-import { RAYONS, TOUCHE, useCouleurs } from '../../theme';
+import { MARQUE, RAYONS, TOUCHE, useCouleurs } from '../../theme';
 import type { NomIcone } from '../../theme/icones';
 import Icone from './Icone';
 import Texte from './Texte';
@@ -24,7 +24,7 @@ type Props = {
  */
 export default function Bouton({ titre, onPress, genre = 'principal', icone, compact, desactive, enCours, style }: Props) {
   const c = useCouleurs();
-  const fond = { principal: c.accent, clair: '#FFFFFF', discret: c.surface, contour: 'transparent' }[genre];
+  const fond = { principal: c.accent, clair: MARQUE.blanc, discret: c.surface, contour: 'transparent' }[genre];
   const texte = { principal: c.surAccent, clair: c.accent, discret: c.texte, contour: c.surAccent }[genre];
   const inactif = desactive || enCours;
   return (

@@ -5,6 +5,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../lib/supabase';
 import SwipeBack from '../components/SwipeBack';
+import { useBarreMasquee } from '../components/BarreOnglets';
 import PublicProfileScreen from './PublicProfileScreen';
 
 const SPORT_EMOJIS: { [key: string]: string } = {
@@ -49,6 +50,7 @@ export default function NotificationsScreen({ onBack }: Props) {
   const [loading, setLoading] = useState(true);
   const [showProfile, setShowProfile] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  useBarreMasquee();
 
   const fetchNotifs = async () => {
     const { data: { user } } = await supabase.auth.getUser();

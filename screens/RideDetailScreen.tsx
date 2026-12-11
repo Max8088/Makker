@@ -1,420 +1,313 @@
-import React, { useState, useEffect } from 'react';
-import PublicProfileScreen from './PublicProfileScreen';
-import EditRideScreen from './EditRideScreen';
-import SwipeBack from '../components/SwipeBack';
-import {
-  View, Text, ScrollView, TouchableOpacity,
-  StyleSheet, Alert, Image
-} from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Avatar } from '../components/Avatars';
+import BarreEtat from '../components/BarreEtat';
+import { useBarreMasquee } from '../components/BarreOnglets';
+import { PhotoEntete } from '../components/PhotoCadree';
+import SwipeBack from '../components/SwipeBack';
+import Bouton from '../components/ui/Bouton';
+import BoutonRond from '../components/ui/BoutonRond';
+import Icone from '../components/ui/Icone';
+import Texte from '../components/ui/Texte';
+import { photoDeSortie } from '../lib/photos';
+import {
+  NIVEAUX, ajouterInscrits, avecDelai, chiffres, dateComplete, debutSortie, etatSortie, infosSport, places,
+  rejoindre, resume, seRetirer, titreSortie, type Sortie, type SortieAffichee,
+} from '../lib/sorties';
 import { supabase } from '../lib/supabase';
+import { MARGE, MARQUE, RAYONS, creerStyles, useCouleurs } from '../theme';
+import EditRideScreen from './EditRideScreen';
+import PublicProfileScreen from './PublicProfileScreen';
 
-const SPORT_COLORS: { [key: string]: string } = {
-  route: '#4F46E5', vtt: '#F59F00', trail: '#2D6A4F', running: '#610230',
-};
-const SPORT_BG: { [key: string]: string } = {
-  route: '#EEF2FF', vtt: '#FFFBEB', trail: '#F0FDF4', running: '#F9F0F4',
-};
-const SPORT_EMOJIS: { [key: string]: string } = {
-  route: '🚴', vtt: '🚵', trail: '🏔️', running: '🏃',
-};
-const SPORT_LABELS: { [key: string]: string } = {
-  route: 'Cyclisme Route', vtt: 'VTT', trail: 'Trail', running: 'Running',
-};
-const NIVEAU_CONFIG: { [key: string]: { color: string; bg: string; label: string } } = {
-  facile:        { color: '#2D6A4F', bg: '#F0FDF4', label: 'Facile' },
-  intermediaire: { color: '#D97706', bg: '#FFFBEB', label: 'Intermédiaire' },
-  difficile:     { color: '#610230', bg: '#F9F0F4', label: 'Difficile' },
-};
+const PAGE_APP = 'https://max8088.github.io/Makker/get-app/';
+const OUVERT_A: Record<string, string> = { femmes: 'Réservée aux femmes', hommes: 'Réservée aux hommes' };
 
-const isVelo = (sport: string) => sport === 'route' || sport === 'vtt';
+type Props = { sortie: Sortie; onBack: () => void };
 
-// ─── Point 3 : capitalize ─────────────────────────────────────────────────────
-const capitalize = (str: string) =>
-  str ? str.charAt(0).toUpperCase() + str.slice(1) : str;
+export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
+  const c = useCouleurs();
+  const styles = useStyles();
+  const { width: largeur } = useWindowDimensions();
+  const { top: haut, bottom: bas } = useSafeAreaInsets();
+  useBarreMasquee();
 
-type Sortie = {
-  id: string; titre: string; sport: string; distance: string;
-  elevation: string; allure: string; lieu: string; lieu_rencontre: string;
-  date_sortie: string; heure: string; participants_max: number;
-  niveau: string; description: string; createur_id: string;
-  latitude?: number; longitude?: number;
-  genre_requis?: string;
-};
+  const [sortie, setSortie] = useState<SortieAffichee>(() => ({ inscrits: [], ...brute, debut: debutSortie(brute) }));
+  const [moi, setMoi] = useState<string | null>(null);
+  const [prete, setPrete] = useState(false);
+  const [enCours, setEnCours] = useState(false);
+  const [profil, setProfil] = useState<string | null>(null);
+  const [modifier, setModifier] = useState(false);
+  const [photoAffichee, setPhotoAffichee] = useState(false);
+  const [defile, setDefile] = useState(false);
 
-const GENRE_CONFIG: { [key: string]: { label: string; emoji: string } } = {
-  femmes: { label: 'Femmes uniquement', emoji: '👩' },
-  hommes: { label: 'Hommes uniquement', emoji: '👨' },
-};
+  const monte = useRef(true);
+  useEffect(() => {
+    monte.current = true;
+    return () => { monte.current = false; };
+  }, []);
 
-type Profile = {
-  id: string; prenom: string; nom: string; ville: string;
-  niveau: string; sport_principal: string; avatar_url?: string;
-};
+  const charger = useCallback(async () => {
+    try {
+      const { data: { session } } = await avecDelai(supabase.auth.getSession());
+      const [complete] = await avecDelai(ajouterInscrits([brute]));
+      if (!monte.current) return;
+      setMoi(session?.user?.id ?? null);
+      setSortie(complete);
+    } catch (e) {
+      console.error('Erreur chargement de la sortie:', e);
+    } finally {
+      if (monte.current) setPrete(true);
+    }
+  }, [brute]);
 
-type Props = { sortie: Sortie; onBack: () => void; };
+  useEffect(() => { charger(); }, [charger]);
 
-function Avatar({ profile, size = 44, color = '#5B52F0' }: { profile: Profile; size?: number; color?: string }) {
-  const initiales = `${profile.prenom?.[0] || ''}${profile.nom?.[0] || ''}`.toUpperCase();
-  const radius = size * 0.28;
-  if (profile.avatar_url) {
-    return <Image source={{ uri: profile.avatar_url }} style={{ width: size, height: size, borderRadius: radius }} />;
-  }
-  return (
-    <View style={{ width: size, height: size, borderRadius: radius, backgroundColor: color + '20', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: color + '30' }}>
-      <Text style={{ fontSize: size * 0.32, fontWeight: '700', color }}>{initiales}</Text>
-    </View>
-  );
-}
-
-export default function RideDetailScreen({ sortie, onBack }: Props) {
-  const [createur, setCreateur] = useState<Profile | null>(null);
-  const [participantsList, setParticipantsList] = useState<Profile[]>([]);
-  const [participantsCount, setParticipantsCount] = useState(0);
-  const [hasJoined, setHasJoined] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [showPublicProfile, setShowPublicProfile] = useState<string | null>(null);
-  const [showEdit, setShowEdit] = useState(false);
-  const [isMapInteracting, setIsMapInteracting] = useState(false);
-
-  useEffect(() => { fetchCreateur(); fetchParticipants(); checkIfJoined(); }, []);
-
-  const fetchCreateur = async () => {
-    const { data } = await supabase.from('profiles').select('id, prenom, nom, ville, niveau, sport_principal, avatar_url').eq('id', sortie.createur_id).single();
-    if (data) setCreateur(data);
-  };
-
-  const fetchParticipants = async () => {
-    const { data: parts, count } = await supabase.from('participations').select('user_id', { count: 'exact' }).eq('sortie_id', sortie.id);
-    setParticipantsCount(count || 0);
-    if (parts && parts.length > 0) {
-      const ids = parts.map(p => p.user_id);
-      const { data: profiles } = await supabase.from('profiles').select('id, prenom, nom, avatar_url, ville, niveau, sport_principal').in('id', ids);
-      setParticipantsList(profiles || []);
+  const agir = async (action: () => Promise<void>, titreErreur: string) => {
+    setEnCours(true);
+    try {
+      await avecDelai(action());
+      await charger();
+    } catch (e) {
+      console.error(titreErreur, e);
+      Alert.alert(titreErreur, 'Vérifie ta connexion et réessaie.');
+    } finally {
+      if (monte.current) setEnCours(false);
     }
   };
 
-  const checkIfJoined = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    setCurrentUserId(user.id);
-    const { data } = await supabase.from('participations').select('id').eq('sortie_id', sortie.id).eq('user_id', user.id).single();
-    if (data) setHasJoined(true);
+  const jeViens = () => {
+    if (!moi) { Alert.alert('Inscription impossible', 'Vérifie ta connexion et réessaie.'); charger(); return; }
+    agir(() => rejoindre(sortie.id, moi), 'Inscription impossible');
   };
 
-  const handleRejoindre = async () => {
-    if (!currentUserId) return;
-    setLoading(true);
-    const { error } = await supabase.from('participations').insert({ sortie_id: sortie.id, user_id: currentUserId });
-    setLoading(false);
-    if (error) { Alert.alert('Erreur', 'Tu as peut-être déjà rejoint cette sortie.'); }
-    else { setHasJoined(true); setParticipantsCount(prev => prev + 1); fetchParticipants(); Alert.alert('Super ! 🎉', 'Tu as rejoint la sortie !'); }
-  };
-
-  const handleDelete = () => {
-    Alert.alert('Supprimer la sortie', 'Cette action est irréversible. Tu es sûr ?', [
+  const jeNeViensPlus = () => {
+    if (!moi) return;
+    Alert.alert('Tu ne viens plus ?', 'Ta place sera libérée et tu quitteras la conversation du groupe.', [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: async () => {
-        await supabase.from('sorties').delete().eq('id', sortie.id);
-        Alert.alert('Sortie supprimée ✅', ''); onBack();
-      }},
+      { text: 'Je ne viens plus', style: 'destructive', onPress: () => agir(() => seRetirer(sortie.id, moi), 'Désinscription impossible') },
     ]);
   };
 
-  const isCreateur = currentUserId === sortie.createur_id;
-  const color = SPORT_COLORS[sortie.sport] || '#5B52F0';
-  const bg = SPORT_BG[sortie.sport] || '#EEEDFE';
-  const niveau = NIVEAU_CONFIG[sortie.niveau];
-  const paceLabel = isVelo(sortie.sport) ? 'Vitesse' : 'Allure';
-  const paceUnit = isVelo(sortie.sport) ? 'km/h' : '/km';
-  const paceDisplay = sortie.allure ? `${sortie.allure} ${paceUnit}` : '—';
+  const supprimer = () => {
+    Alert.alert('Supprimer la sortie ?', 'Les inscrits ne la verront plus. C’est définitif.', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Supprimer', style: 'destructive', onPress: async () => {
+          try {
+            const { error } = await avecDelai(Promise.resolve(supabase.from('sorties').delete().eq('id', sortie.id)));
+            if (error) throw error;
+            onBack();
+          } catch (e) {
+            console.error('Erreur suppression:', e);
+            Alert.alert('Suppression impossible', 'Vérifie ta connexion et réessaie.');
+          }
+        },
+      },
+    ]);
+  };
 
-  // ─── Point 5 : stats calculées depuis les sorties ────────────────────────
-  // (préparé ici pour usage futur — les vraies stats viennent de ProfileScreen)
+  const partager = async () => {
+    try {
+      await Share.share({ message: `${titreSortie(sortie)}, ${dateComplete(sortie.debut).toLowerCase()} (${resume(sortie)}). Tu viens ? ${PAGE_APP}` });
+    } catch (e) {
+      console.error('Erreur partage:', e);
+    }
+  };
 
-  if (showEdit) return <EditRideScreen sortie={sortie} onBack={() => setShowEdit(false)} onSaved={() => { setShowEdit(false); onBack(); }} />;
-  if (showPublicProfile) return <PublicProfileScreen userId={showPublicProfile} onBack={() => setShowPublicProfile(null)} />;
+  const ouvrirPlans = () => {
+    const point = `${sortie.latitude},${sortie.longitude}`;
+    const nom = encodeURIComponent(lieu);
+    Linking.openURL(Platform.OS === 'ios' ? `maps://?q=${nom}&ll=${point}` : `geo:${point}?q=${point}(${nom})`).catch(() => {});
+  };
+
+  if (modifier) {
+    return <EditRideScreen sortie={sortie} onBack={() => setModifier(false)} onSaved={() => { setModifier(false); onBack(); }} />;
+  }
+  if (profil) return <PublicProfileScreen userId={profil} onBack={() => setProfil(null)} />;
+
+  const etat = etatSortie(sortie, moi);
+  const sport = infosSport(sortie.sport);
+  const niveau = NIVEAUX[sortie.niveau]?.nom.toLowerCase();
+  const photo = photoDeSortie(sortie);
+  const lieu = sortie.lieu_rencontre || sortie.lieu || 'Point de départ';
+  const situee = !!sortie.latitude && !!sortie.longitude;
+  const hauteurPhoto = 244 + haut;
+  const libres = sortie.participants_max ? Math.max(0, sortie.participants_max - sortie.inscrits.length) : 0;
 
   return (
     <SwipeBack onSwipeBack={onBack}>
-      <View style={styles.container}>
+      <View style={styles.page}>
+        <BarreEtat surFondClair={defile || !photo ? !c.sombre : !!photo.hautClair && (photoAffichee || !c.sombre)} />
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: 128 + bas }} bounces={false} scrollEventThrottle={32}
+          onScroll={e => {
+            const passe = e.nativeEvent.contentOffset.y > hauteurPhoto - haut - 52;
+            if (passe !== defile) setDefile(passe);
+          }}
+        >
+          <PhotoEntete photo={photo} sport={sortie.sport} largeur={largeur} hauteur={hauteurPhoto} haut={haut} onAffichee={setPhotoAffichee} />
 
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backBtn} onPress={onBack}>
-            <Text style={styles.backArrow}>←</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Détail de la sortie</Text>
-          <View style={{ width: 36 }} />
-        </View>
+          <View style={styles.bandeau}>
+            <View style={styles.sport}>
+              <Icone nom={sport.icone} taille={21} poids="gras" couleur={MARQUE.blanc} />
+              <Texte variante="detailFort" couleur="surAccentDoux">{sport.nomLong}{niveau ? `, niveau ${niveau}` : ''}</Texte>
+            </View>
+            <Texte variante="affiche" couleur="surAccent" accessibilityRole="header">{titreSortie(sortie)}</Texte>
+            <Texte variante="corpsFort" couleur="surAccent">{dateComplete(sortie.debut)}</Texte>
+          </View>
 
-        <ScrollView contentContainerStyle={{ paddingBottom: 110 }} scrollEnabled={!isMapInteracting}>
+          <View style={styles.corps}>
+            <View style={styles.chiffres}>
+              {chiffres(sortie).map((x, i) => (
+                <View key={x.nom} style={[styles.chiffre, i > 0 && styles.chiffreSuivant, x.unite === 'm' && { flex: 1.3 }]}>
+                  <Texte variante="chiffre" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{x.valeur}</Texte>
+                  <Texte variante="detail" couleur="texteDoux">{x.nom}</Texte>
+                </View>
+              ))}
+            </View>
 
-          <View style={[styles.mainCard, { borderColor: color + '30' }]}>
-            <View style={[styles.mainCardAccent, { backgroundColor: color }]} />
-            <View style={styles.mainCardInner}>
-              <View style={styles.sportRow}>
-                <View style={[styles.sportIcon, { backgroundColor: bg }]}>
-                  <Text style={{ fontSize: 26 }}>{SPORT_EMOJIS[sortie.sport]}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  {/* Point 3 : capitalize */}
-                  <Text style={styles.titre}>{capitalize(sortie.titre)}</Text>
-                  <Text style={[styles.sportLabel, { color }]}>{SPORT_LABELS[sortie.sport]}</Text>
-                </View>
-                {niveau && (
-                  <View style={[styles.niveauBadge, { backgroundColor: niveau.bg, borderColor: niveau.color + '40' }]}>
-                    <Text style={[styles.niveauText, { color: niveau.color }]}>{niveau.label}</Text>
-                  </View>
-                )}
-              </View>
-              <View style={styles.statsGrid}>
-                <View style={[styles.statBox, { backgroundColor: color + '08', borderColor: color + '25' }]}>
-                  <Text style={styles.statIcon}>📏</Text>
-                  <Text style={[styles.statVal, { color }]}>{sortie.distance} km</Text>
-                  <Text style={styles.statLabel}>Distance</Text>
-                </View>
-                <View style={[styles.statBox, { backgroundColor: color + '08', borderColor: color + '25' }]}>
-                  <Text style={styles.statIcon}>⛰️</Text>
-                  <Text style={[styles.statVal, { color }]}>{sortie.elevation || '—'} m</Text>
-                  <Text style={styles.statLabel}>Dénivelé</Text>
-                </View>
-                <View style={[styles.statBox, { backgroundColor: color + '08', borderColor: color + '25' }]}>
-                  <Text style={styles.statIcon}>⚡</Text>
-                  <Text style={[styles.statVal, styles.statValSmall, { color }]}>{paceDisplay}</Text>
-                  <Text style={styles.statLabel}>{paceLabel}</Text>
-                </View>
-              </View>
+            <View style={styles.titreRang}>
+              <Texte variante="sousTitre" accessibilityRole="header">Ils y vont</Texte>
+              {prete && <Texte variante="detail" couleur="texteDoux">{places(sortie)}</Texte>}
             </View>
           </View>
 
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Informations</Text>
-            <View style={styles.infoCard}>
-              <View style={styles.infoRow}>
-                <View style={[styles.infoIconWrap, { backgroundColor: color + '15' }]}>
-                  <Text style={styles.infoIconEmoji}>📅</Text>
-                </View>
-                <View>
-                  <Text style={styles.infoLabel}>Date & Heure</Text>
-                  <Text style={styles.infoVal}>{sortie.date_sortie} à {sortie.heure}</Text>
-                </View>
-              </View>
-              <View style={styles.infoDivider} />
-              <View style={styles.infoRow}>
-                <View style={[styles.infoIconWrap, { backgroundColor: color + '15' }]}>
-                  <Text style={styles.infoIconEmoji}>📍</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.infoLabel}>Point de départ</Text>
-                  <Text style={styles.infoVal}>{sortie.lieu_rencontre || sortie.lieu}</Text>
-                </View>
-              </View>
-              <View style={styles.infoDivider} />
-              <View style={styles.infoRow}>
-                <View style={[styles.infoIconWrap, { backgroundColor: color + '15' }]}>
-                  <Text style={styles.infoIconEmoji}>👥</Text>
-                </View>
-                <View>
-                  <Text style={styles.infoLabel}>Participants</Text>
-                  <Text style={styles.infoVal}>{participantsCount}/{sortie.participants_max} inscrits</Text>
-                </View>
-              </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gens}>
+            {sortie.inscrits.map(p => (
+              <Pressable
+                key={p.id} style={styles.personne} onPress={() => setProfil(p.id)}
+                accessibilityRole="button" accessibilityLabel={p.id === sortie.createur_id ? `${p.prenom}, organise la sortie` : p.prenom}
+              >
+                <Avatar personne={p} taille={58} />
+                <Texte variante="petit" numberOfLines={1} style={styles.prenom}>{p.id === moi ? 'Toi' : p.prenom}</Texte>
+                {p.id === sortie.createur_id && <Texte variante="onglet" couleur="texteDoux" maxFontSizeMultiplier={1}>organise</Texte>}
+              </Pressable>
+            ))}
+            {prete && etat === 'ouverte' && (
+              <Pressable style={styles.personne} onPress={jeViens} disabled={enCours} accessibilityRole="button" accessibilityLabel="Rejoindre la sortie">
+                <View style={styles.placeLibre}><Icone nom="plus" taille={22} poids="gras" /></View>
+                <Texte variante="petit" style={styles.prenom}>Toi ?</Texte>
+                {libres > 0 && <Texte variante="onglet" couleur="texteDoux" maxFontSizeMultiplier={1}>{libres} {libres > 1 ? 'places' : 'place'}</Texte>}
+              </Pressable>
+            )}
+          </ScrollView>
 
-              {sortie.genre_requis && GENRE_CONFIG[sortie.genre_requis] && (
-                <>
-                  <View style={styles.infoDivider} />
-                  <View style={styles.infoRow}>
-                    <View style={[styles.infoIconWrap, { backgroundColor: color + '15' }]}>
-                      <Text style={styles.infoIconEmoji}>{GENRE_CONFIG[sortie.genre_requis].emoji}</Text>
-                    </View>
-                    <View>
-                      <Text style={styles.infoLabel}>Ouvert à</Text>
-                      <Text style={styles.infoVal}>{GENRE_CONFIG[sortie.genre_requis].label}</Text>
-                    </View>
-                  </View>
-                </>
+          <View style={styles.corps}>
+            {sortie.genre_requis && OUVERT_A[sortie.genre_requis] && (
+              <View style={styles.reserve}>
+                <Icone nom={sortie.genre_requis === 'femmes' ? 'gender-female' : 'gender-male'} taille={22} poids="gras" />
+                <Texte variante="nom">{OUVERT_A[sortie.genre_requis]}</Texte>
+              </View>
+            )}
+
+            <Texte variante="sousTitre" accessibilityRole="header" style={styles.titre}>Départ</Texte>
+            <Pressable
+              style={({ pressed }) => [styles.depart, pressed && situee && { opacity: 0.8 }]}
+              onPress={situee ? ouvrirPlans : undefined} disabled={!situee}
+              accessibilityRole="button" accessibilityLabel={`Départ : ${lieu}. Ouvrir dans ${Platform.OS === 'ios' ? 'Plans' : 'la carte'}`}
+            >
+              {situee && (
+                <View pointerEvents="none">
+                  <MapView
+                    style={styles.carte}
+                    userInterfaceStyle={c.sombre ? 'dark' : 'light'}
+                    initialRegion={{ latitude: sortie.latitude!, longitude: sortie.longitude!, latitudeDelta: 0.012, longitudeDelta: 0.012 }}
+                    scrollEnabled={false} zoomEnabled={false} rotateEnabled={false} pitchEnabled={false}
+                  >
+                    <Marker coordinate={{ latitude: sortie.latitude!, longitude: sortie.longitude! }} pinColor={c.accent} />
+                  </MapView>
+                </View>
               )}
-            </View>
-          </View>
-
-          {sortie.latitude && sortie.longitude && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Point de rendez-vous</Text>
-              <View style={[styles.mapCard, { borderColor: color + '30' }]}>
-                <MapView
-                  style={styles.miniMap}
-                  initialRegion={{ latitude: sortie.latitude, longitude: sortie.longitude, latitudeDelta: 0.008, longitudeDelta: 0.008 }}
-                  scrollEnabled={true}
-                  zoomEnabled={true}
-                  rotateEnabled={false}
-                  pitchEnabled={false}
-                  onTouchStart={() => setIsMapInteracting(true)}
-                  onTouchEnd={() => setIsMapInteracting(false)}
-                  onTouchCancel={() => setIsMapInteracting(false)}
-                >
-                  <Marker coordinate={{ latitude: sortie.latitude, longitude: sortie.longitude }} pinColor={color} />
-                </MapView>
-                <View style={[styles.mapFooter, { backgroundColor: bg }]}>
-                  <Text style={styles.mapFooterIcon}>📍</Text>
-                  <Text style={[styles.mapFooterText, { color }]} numberOfLines={1}>
-                    {sortie.lieu_rencontre || sortie.lieu}
-                  </Text>
-                </View>
+              <View style={styles.lieu}>
+                <Icone nom="map-pin" taille={22} poids="plein" />
+                <Texte variante="nom" style={{ flex: 1 }}>{lieu}</Texte>
+                {situee && <Icone nom="caret-right" taille={18} poids="gras" couleur={c.texteDoux} />}
               </View>
-            </View>
-          )}
+            </Pressable>
 
-          {sortie.description ? (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Description</Text>
-              <View style={styles.infoCard}>
-                <Text style={styles.descriptionText}>{sortie.description}</Text>
-              </View>
-            </View>
-          ) : null}
-
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Parcours</Text>
-            <View style={[styles.infoCard, styles.gpxCard]}>
-              <Text style={styles.gpxEmoji}>🗺️</Text>
-              <Text style={styles.gpxTitle}>Fichier GPX</Text>
-              <Text style={styles.gpxSub}>Disponible prochainement</Text>
-            </View>
-          </View>
-
-          {createur && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Organisateur</Text>
-              <TouchableOpacity style={styles.infoCard} onPress={() => setShowPublicProfile(sortie.createur_id)} activeOpacity={0.8}>
-                <View style={styles.personRow}>
-                  <Avatar profile={createur} size={44} color={color} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.personName}>{createur.prenom} {createur.nom}</Text>
-                    <Text style={styles.personSub}>📍 {createur.ville}</Text>
-                  </View>
-                  <Text style={[styles.chevron, { color }]}>›</Text>
-                </View>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Participants ({participantsCount}/{sortie.participants_max})</Text>
-            <View style={styles.infoCard}>
-              {participantsList.length === 0 ? (
-                <View style={styles.emptyParticipantsWrap}>
-                  <Text style={styles.emptyParticipantsEmoji}>🏃</Text>
-                  <Text style={styles.emptyParticipants}>Aucun participant pour l'instant.</Text>
-                </View>
-              ) : (
-                participantsList.map((p, i) => (
-                  <React.Fragment key={p.id}>
-                    {i > 0 && <View style={styles.infoDivider} />}
-                    <TouchableOpacity style={styles.personRow} onPress={() => setShowPublicProfile(p.id)} activeOpacity={0.8}>
-                      <Avatar profile={p} size={40} color={color} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.personName}>{p.prenom} {p.nom}</Text>
-                        <Text style={styles.personSub}>📍 {p.ville}</Text>
-                      </View>
-                      <Text style={[styles.chevron, { color }]}>›</Text>
-                    </TouchableOpacity>
-                  </React.Fragment>
-                ))
-              )}
-            </View>
-          </View>
-
-        </ScrollView>
-
-        {!isCreateur && (
-          <View style={styles.bottomBar}>
-            {hasJoined ? (
-              <View style={[styles.joinedBtn, { borderColor: color + '30', backgroundColor: bg }]}>
-                <Text style={[styles.joinedText, { color }]}>✅ Tu as rejoint cette sortie</Text>
-              </View>
-            ) : (
-              <TouchableOpacity style={[styles.joinBtn, { backgroundColor: color }, loading && { opacity: 0.7 }]} onPress={handleRejoindre} disabled={loading}>
-                <Text style={styles.joinText}>{loading ? 'Inscription...' : 'Rejoindre la sortie'}</Text>
-              </TouchableOpacity>
+            {!!sortie.description?.trim() && (
+              <>
+                <Texte variante="sousTitre" accessibilityRole="header" style={styles.titre}>En deux mots</Texte>
+                <Texte>{sortie.description.trim()}</Texte>
+              </>
             )}
           </View>
-        )}
 
-        {isCreateur && (
-          <View style={styles.bottomBar}>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <TouchableOpacity style={[styles.editBtn, { backgroundColor: bg, borderColor: color + '30' }]} onPress={() => setShowEdit(true)}>
-                <Image source={require('../assets/icons/modifier_icon.png')} style={{ width: 24, height: 24 }} resizeMode="contain" />
-                <Text style={[styles.editBtnText, { color }]}>Modifier</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
-                <Image source={require('../assets/icons/supprimer_icon.png')} style={{ width: 24, height: 24 }} resizeMode="contain" />
-                <Text style={styles.deleteBtnText}>Supprimer</Text>
-              </TouchableOpacity>
-            </View>
+          <View style={[styles.actions, { top: haut + 6 }]} pointerEvents="box-none">
+            <BoutonRond icone="arrow-left" libelle="Retour" surPhoto onPress={onBack} />
+            <BoutonRond icone="share-network" libelle="Partager" surPhoto onPress={partager} />
+          </View>
+        </ScrollView>
+
+        {/* Quand la photo est passée, une barre prend le relais : on peut toujours revenir en arrière. */}
+        {defile && (
+          <View style={[styles.barreHaut, { paddingTop: haut }]}>
+            <Pressable style={styles.barreBouton} onPress={onBack} accessibilityRole="button" accessibilityLabel="Retour">
+              <Icone nom="arrow-left" taille={24} poids="gras" />
+            </Pressable>
+            <Texte variante="nom" numberOfLines={1} style={styles.barreTitre}>{titreSortie(sortie)}</Texte>
+            <Pressable style={styles.barreBouton} onPress={partager} accessibilityRole="button" accessibilityLabel="Partager">
+              <Icone nom="share-network" taille={23} />
+            </Pressable>
           </View>
         )}
 
+        <View style={[styles.pied, { paddingBottom: Math.max(bas, 16) }]}>
+          {!prete ? (
+            <Bouton titre="" enCours />
+          ) : etat === 'organise' ? (
+            <View style={styles.rangBoutons}>
+              <Bouton titre="Modifier ma sortie" icone="pencil-simple" style={{ flex: 1 }} onPress={() => setModifier(true)} />
+              <Pressable style={styles.corbeille} onPress={supprimer} accessibilityRole="button" accessibilityLabel="Supprimer la sortie">
+                <Icone nom="trash" taille={24} />
+              </Pressable>
+            </View>
+          ) : etat === 'inscrit' ? (
+            <View style={styles.rangBoutons}>
+              <View style={styles.inscrit} accessible accessibilityLabel="Tu y vas">
+                <Icone nom="check" taille={22} poids="gras" couleur={MARQUE.blanc} />
+                <Texte variante="bouton" couleur="surAccent">Tu y vas</Texte>
+              </View>
+              <Bouton titre="Je ne viens plus" genre="discret" enCours={enCours} onPress={jeNeViensPlus} />
+            </View>
+          ) : etat === 'complet' ? (
+            <View style={styles.complet}><Texte variante="bouton" couleur="texteDoux">Complet</Texte></View>
+          ) : (
+            <Bouton titre="Je viens" enCours={enCours} onPress={jeViens} />
+          )}
+        </View>
       </View>
     </SwipeBack>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F4F3FF', paddingTop: 56 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 12 },
-  backBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#EEEDFE', alignItems: 'center', justifyContent: 'center' },
-  backArrow: { fontSize: 18, color: '#5B52F0' },
-  headerTitle: { fontSize: 16, fontWeight: '700', color: '#1a1a2e' },
-  mainCard: { backgroundColor: '#fff', marginHorizontal: 16, borderRadius: 18, borderWidth: 1, marginBottom: 14, overflow: 'hidden', shadowColor: '#5B52F0', shadowOpacity: 0.08, shadowOffset: { width: 0, height: 4 }, shadowRadius: 12, elevation: 4 },
-  mainCardAccent: { height: 4, width: '100%' },
-  mainCardInner: { padding: 16 },
-  sportRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
-  sportIcon: { width: 50, height: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  titre: { fontSize: 17, fontWeight: '800', color: '#1a1a2e', letterSpacing: 0.1 },
-  sportLabel: { fontSize: 12, fontWeight: '600', marginTop: 2 },
-  niveauBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, borderWidth: 1 },
-  niveauText: { fontSize: 11, fontWeight: '700' },
-  statsGrid: { flexDirection: 'row', gap: 8 },
-  statBox: { flex: 1, borderRadius: 10, borderWidth: 1, paddingVertical: 8, paddingHorizontal: 4, alignItems: 'center', gap: 2 },
-  statIcon: { fontSize: 14 },
-  statVal: { fontSize: 15, fontWeight: '800' },
-  statValSmall: { fontSize: 13 },
-  statLabel: { fontSize: 10, color: '#8888bb', fontWeight: '500' },
-  section: { paddingHorizontal: 16, marginBottom: 12 },
-  sectionTitle: { fontSize: 13, fontWeight: '700', color: '#1a1a2e', marginBottom: 8 },
-  infoCard: { backgroundColor: '#fff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#E8E6FF' },
-  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  infoIconWrap: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  infoIconEmoji: { fontSize: 17 },
-  infoLabel: { fontSize: 11, color: '#8888bb' },
-  infoVal: { fontSize: 14, fontWeight: '600', color: '#1a1a2e', marginTop: 2 },
-  infoDivider: { height: 1, backgroundColor: '#F4F3FF', marginVertical: 12 },
-  descriptionText: { fontSize: 14, color: '#1a1a2e', lineHeight: 22 },
-  mapCard: { borderRadius: 14, borderWidth: 1, overflow: 'hidden', shadowColor: '#5B52F0', shadowOpacity: 0.06, shadowOffset: { width: 0, height: 3 }, shadowRadius: 8, elevation: 3 },
-  miniMap: { height: 220, width: '100%' },
-  mapFooter: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 14 },
-  mapFooterIcon: { fontSize: 13 },
-  mapFooterText: { fontSize: 12, fontWeight: '600', flex: 1 },
-  gpxCard: { alignItems: 'center', gap: 6, paddingVertical: 22 },
-  gpxEmoji: { fontSize: 30 },
-  gpxTitle: { fontSize: 14, fontWeight: '600', color: '#1a1a2e' },
-  gpxSub: { fontSize: 12, color: '#8888bb' },
-  personRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  personName: { fontSize: 14, fontWeight: '600', color: '#1a1a2e' },
-  personSub: { fontSize: 12, color: '#8888bb', marginTop: 2 },
-  chevron: { fontSize: 24 },
-  emptyParticipantsWrap: { alignItems: 'center', paddingVertical: 12, gap: 6 },
-  emptyParticipantsEmoji: { fontSize: 24 },
-  emptyParticipants: { fontSize: 13, color: '#8888bb', textAlign: 'center' },
-  bottomBar: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, paddingBottom: 24, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E8E6FF' },
-  joinBtn: { borderRadius: 14, padding: 15, alignItems: 'center' },
-  joinText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  joinedBtn: { borderRadius: 14, padding: 15, alignItems: 'center', borderWidth: 1 },
-  joinedText: { fontSize: 14, fontWeight: '600' },
-  editBtn: { flex: 1, borderRadius: 12, padding: 14, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8, borderWidth: 1 },
-  editBtnText: { fontSize: 14, fontWeight: '700' },
-  deleteBtn: { flex: 1, backgroundColor: '#fff0f0', borderRadius: 12, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: '#ffdddd', flexDirection: 'row', justifyContent: 'center', gap: 8 },
-  deleteBtnText: { color: '#e05c3a', fontSize: 14, fontWeight: '700' },
-});
+const useStyles = creerStyles(c => StyleSheet.create({
+  page: { flex: 1, backgroundColor: c.fond },
+  actions: { position: 'absolute', left: MARGE, right: MARGE, flexDirection: 'row', justifyContent: 'space-between' },
+  barreHaut: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, backgroundColor: c.fond, borderBottomWidth: 1, borderBottomColor: c.filet },
+  barreBouton: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
+  barreTitre: { flex: 1, textAlign: 'center' },
+  bandeau: { backgroundColor: c.accent, paddingHorizontal: MARGE, paddingTop: 16, paddingBottom: 20, gap: 8 },
+  sport: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  corps: { paddingHorizontal: MARGE, paddingTop: 22, gap: 14 },
+  chiffres: { flexDirection: 'row' },
+  chiffre: { flex: 1 },
+  chiffreSuivant: { borderLeftWidth: 1, borderLeftColor: c.filet, paddingLeft: 16 },
+  titre: { marginTop: 8 },
+  titreRang: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 12 },
+  gens: { paddingHorizontal: MARGE - 8, paddingTop: 14, minHeight: 112 },
+  personne: { width: 76, alignItems: 'center' },
+  prenom: { marginTop: 7, maxWidth: 72 },
+  placeLibre: { width: 58, height: 58, borderRadius: 29, borderWidth: 2, borderStyle: 'dashed', borderColor: c.texteDoux, alignItems: 'center', justifyContent: 'center' },
+  reserve: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: RAYONS.vignette, padding: 14 },
+  depart: { borderRadius: RAYONS.carte, overflow: 'hidden', backgroundColor: c.surface },
+  carte: { height: 150, width: '100%' },
+  lieu: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 15 },
+  pied: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: c.fond, borderTopWidth: 1, borderTopColor: c.filet, paddingHorizontal: MARGE, paddingTop: 12 },
+  rangBoutons: { flexDirection: 'row', gap: 10 },
+  corbeille: { width: 56, height: 56, borderRadius: RAYONS.bouton, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
+  inscrit: { flex: 1, height: 56, borderRadius: RAYONS.bouton, backgroundColor: c.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  complet: { height: 56, borderRadius: RAYONS.bouton, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
+}));

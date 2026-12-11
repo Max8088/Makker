@@ -13,7 +13,7 @@ const ICONES_ONGLETS: Record<string, NomIcone> = {
 };
 
 /** Écrans déjà refaits : la barre flotte par-dessus. Les autres gardent leur place au-dessus d'elle. */
-const ECRANS_REFAITS = new Set<string>([]);
+const ECRANS_REFAITS = new Set(['Feed']);
 
 const HAUTEUR = 66;
 const basDeBarre = (encoche: number) => (encoche > 0 ? Math.max(encoche - 8, 12) : 12);
@@ -117,5 +117,5 @@ const useStyles = creerStyles(c => StyleSheet.create({
     position: 'absolute', top: 3, left: '56%', minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
     alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent, borderWidth: 1.5, borderColor: c.barre,
   },
-  badgeTexte: { color: '#FFFFFF', lineHeight: 14 },
+  badgeTexte: { color: MARQUE.blanc, lineHeight: 14 },
 }));

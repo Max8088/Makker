@@ -4,6 +4,12 @@ export const MARQUE = {
   violet: '#5246E5',
   lilas: '#A78BFA',
   blanc: '#FFFFFF',
+  /** Fond neutre d'un état (« Complet »), lisible en blanc dans toutes les ambiances. */
+  ardoise: '#3A3D72',
+  /** Posé sur une photo, derrière une icône ou l'heure. */
+  voile: 'rgba(16,17,38,0.72)',
+  /** Assombrit la page derrière une feuille. */
+  ombre: 'rgba(0,0,0,0.55)',
 } as const;
 
 /**
