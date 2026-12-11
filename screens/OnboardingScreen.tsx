@@ -13,7 +13,7 @@ import Icone from '../components/ui/Icone';
 import Puce from '../components/ui/Puce';
 import Texte from '../components/ui/Texte';
 import { visiblePour } from '../lib/filtres';
-import { enregistrerTelephone } from '../lib/notifications';
+import { enregistrerTelephone, noterProposition } from '../lib/notifications';
 import { PHOTO_ACCUEIL, photoDeSport } from '../lib/photos';
 import { CRENEAUX, GENRES, changerAvatar, ecrireSports, lireCreneaux, texteSorties, type SportPratique } from '../lib/profils';
 import { avecDelai, chargerSorties, etatSortie, type Sortie, type SortieAffichee } from '../lib/sorties';
@@ -109,6 +109,7 @@ export default function OnboardingScreen({ onFinish }: { onFinish: (arrivee?: Ar
         onboarding_completed: true, ...(sports.length > 0 ? ecrireSports(sports) : {}), ...(photo ? { avatar_url: photo } : {}),
       }, { onConflict: 'id' })), 12000);
       if (error) throw error;
+      noterProposition();
       if (avecNotifications) await enregistrerTelephone(moi, true);
       if (monte.current) setEtape('fin');
     } catch (e) {

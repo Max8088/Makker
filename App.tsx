@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { AppState, View } from 'react-native';
+import { Alert, AppState, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
@@ -21,7 +21,7 @@ import BarreOnglets from './components/BarreOnglets';
 import { FournisseurTheme, MARQUE } from './theme';
 import { estOuverte } from './lib/conversationOuverte';
 import { compterNonLus } from './lib/messagerie';
-import { enregistrerTelephone } from './lib/notifications';
+import { doitProposer, enregistrerTelephone, noterProposition } from './lib/notifications';
 import { sessionEnregistree, supabase } from './lib/supabase';
 
 // Le logo reste affiché jusqu'à ce que l'app soit prête, sans passer par une deuxième page de chargement.
@@ -178,6 +178,21 @@ export default function App() {
     }
     Notifications.clearLastNotificationResponse();
   }, [notificationTouchee, isLoggedIn, needsOnboarding, navigationPrete]);
+
+  // Déjà inscrit, mais l'app vient d'être installée sur ce téléphone : on propose les notifications, une seule fois.
+  useEffect(() => {
+    if (!isLoggedIn || aVerifier || needsOnboarding || !navigationPrete) return;
+    const minuterie = setTimeout(async () => {
+      const userId = prepare.current;
+      if (!userId || !(await doitProposer())) return;
+      noterProposition();
+      Alert.alert('On te prévient ?', 'Quand quelqu’un rejoint ta sortie, t’écrit, ou crée une sortie qui te correspond.', [
+        { text: 'Plus tard', style: 'cancel' },
+        { text: 'Oui', onPress: () => { enregistrerTelephone(userId, true); } },
+      ]);
+    }, 2500);
+    return () => clearTimeout(minuterie);
+  }, [isLoggedIn, aVerifier, needsOnboarding, navigationPrete]);
 
   // Fin de l'inscription : on ouvre la sortie touchée, ou la page « Créer ».
   useEffect(() => {

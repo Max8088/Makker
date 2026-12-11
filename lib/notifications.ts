@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { MARQUE } from '../theme';
@@ -27,6 +28,20 @@ export async function enregistrerTelephone(userId: string, demander = false): Pr
     return true;
   } catch (e) {
     console.error('Erreur enregistrement des notifications:', e);
+    return false;
+  }
+}
+
+const CLE_PROPOSE = 'notifications-proposees';
+
+/** À noter dès qu'on a proposé les notifications : on ne le fait qu'une fois. */
+export const noterProposition = () => AsyncStorage.setItem(CLE_PROPOSE, 'oui').catch(() => {});
+
+/** Vrai pour quelqu'un de déjà inscrit qui vient d'installer l'app (nouveau téléphone, réinstallation). */
+export async function doitProposer(): Promise<boolean> {
+  try {
+    return Device.isDevice && (await jamaisDemande()) && !(await AsyncStorage.getItem(CLE_PROPOSE));
+  } catch {
     return false;
   }
 }
