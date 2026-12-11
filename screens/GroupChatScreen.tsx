@@ -13,6 +13,7 @@ import {
   ESPACE_MEDIAS, SYSTEME, estMessageArrivee, estPassee, formatMedia, fusionner, marquerGroupeLu, messageDeGroupe,
   type MessageChat, type TypeMedia,
 } from '../lib/messagerie';
+import { useConversationOuverte } from '../lib/conversationOuverte';
 import { photoDeSortie } from '../lib/photos';
 import { ajouterInscrits, avecDelai, debutSortie, heureCourte, places, seRetirer, titreJour, titreSortie, type Personne, type Sortie, type SortieAffichee } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
@@ -28,6 +29,7 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
   const c = useCouleurs();
   const styles = useStyles();
   useBarreMasquee();
+  useConversationOuverte(brute.id);
 
   const [sortie, setSortie] = useState<SortieAffichee>(() => ({ inscrits: [], ...brute, debut: debutSortie(brute) }));
   const [messages, setMessages] = useState<MessageChat[]>([]);

@@ -10,6 +10,7 @@ import BarreTitre from '../components/ui/BarreTitre';
 import Icone from '../components/ui/Icone';
 import Texte from '../components/ui/Texte';
 import type { Profil } from '../lib/profils';
+import { avecDelai } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
 import { MARGE, RAYONS, creerStyles, useCouleurs } from '../theme';
 import type { NomIcone } from '../theme/icones';
@@ -33,6 +34,12 @@ export default function SettingsScreen({ profil, onBack, onModifie }: Props) {
     { text: 'Annuler', style: 'cancel' },
     {
       text: 'Se déconnecter', style: 'destructive', onPress: async () => {
+        // Ce téléphone ne doit plus recevoir les messages de ce compte. Sans réseau, on se déconnecte quand même.
+        try {
+          await avecDelai(Promise.resolve(supabase.from('push_tokens').delete().eq('user_id', profil.id)), 4000);
+        } catch (e) {
+          console.error('Erreur retrait du jeton:', e);
+        }
         const { error } = await supabase.auth.signOut();
         if (error) {
           console.error('Erreur déconnexion:', error);

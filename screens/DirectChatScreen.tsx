@@ -6,6 +6,7 @@ import BarreEtat from '../components/BarreEtat';
 import Discussion from '../components/chat/Discussion';
 import EnteteChat from '../components/chat/EnteteChat';
 import SwipeBack from '../components/SwipeBack';
+import { useConversationOuverte } from '../lib/conversationOuverte';
 import { ESPACE_MEDIAS, formatMedia, fusionner, marquerPriveLu, messagePrive, type MessageChat, type TypeMedia } from '../lib/messagerie';
 import { avecDelai, type Personne } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
@@ -24,6 +25,7 @@ type Props = {
 export default function DirectChatScreen({ partner, onBack, depuisProfil }: Props) {
   const c = useCouleurs();
   useBarreMasquee();
+  useConversationOuverte(partner.id);
   const [messages, setMessages] = useState<MessageChat[]>([]);
   const [moi, setMoi] = useState<string | null>(null);
   const [chargement, setChargement] = useState(true);
