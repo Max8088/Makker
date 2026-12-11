@@ -8,6 +8,7 @@ import EnteteChat from '../components/chat/EnteteChat';
 import SwipeBack from '../components/SwipeBack';
 import { useConversationOuverte } from '../lib/conversationOuverte';
 import { ESPACE_MEDIAS, formatMedia, fusionner, marquerPriveLu, messagePrive, type MessageChat, type TypeMedia } from '../lib/messagerie';
+import { signalerProfil } from '../lib/profils';
 import { avecDelai, type Personne } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
 import { envoyerFichier } from '../lib/upload';
@@ -134,6 +135,22 @@ export default function DirectChatScreen({ partner, onBack, depuisProfil }: Prop
     ]);
   };
 
+  const signaler = (m: MessageChat) => {
+    Alert.alert('Signaler ce message', 'Pour quelle raison ? Le message sera transmis à notre équipe.', [
+      ...['Contenu offensant', 'Harcèlement', 'Spam', 'Autre'].map(r => ({
+        text: r, onPress: () => {
+          signalerProfil(partner.id, moi!, r, m.media_url ?? m.contenu)
+            .then(() => Alert.alert('Merci', 'Notre équipe examinera ce message sous 24 h et prendra les mesures nécessaires.'))
+            .catch(e => {
+              console.error('Erreur signalement:', e);
+              Alert.alert('Signalement impossible', 'Vérifie ta connexion et réessaie.');
+            });
+        },
+      })),
+      { text: 'Annuler', style: 'cancel' as const },
+    ]);
+  };
+
   const voirProfil = () => {
     Keyboard.dismiss();
     if (depuisProfil) onBack();
@@ -148,7 +165,7 @@ export default function DirectChatScreen({ partner, onBack, depuisProfil }: Prop
           entete={<EnteteChat titre={partner.prenom} detail="Voir le profil" visages={<Avatar personne={partner} taille={38} />} onRetour={onBack} onTitre={voirProfil} />}
           messages={messages} chargement={chargement} moi={moi} personnes={{ [partner.id]: partner }} envoiMedia={envoiMedia}
           invitation={`Écris ton premier message à ${partner.prenom}.`}
-          onEnvoyer={envoyer} onMedia={envoyerMedia} onSupprimer={supprimer} onProfil={voirProfil}
+          onEnvoyer={envoyer} onMedia={envoyerMedia} onSupprimer={supprimer} onSignaler={signaler} onProfil={voirProfil}
         />
       </SwipeBack>
       {profil && (

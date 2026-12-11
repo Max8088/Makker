@@ -57,6 +57,9 @@ export function photoDeSortie(s: Pick<Sortie, 'id' | 'sport' | 'titre' | 'lieu' 
   return choix[graine(s.id) % choix.length];
 }
 
+/** La photo qui représente un sport. */
+export const photoDeSport = (sport: Sport) => BANQUE.find(p => p.sports.includes(sport) && !p.lieux) ?? BANQUE[0];
+
 /** Photo en tête d'un profil, selon le sport. Une même personne garde toujours la même. */
 export function photoDeProfil(p: { id: string; sport_principal: string | null }): Photo {
   const duSport = BANQUE.filter(x => x.sports.includes(p.sport_principal as Sport));
