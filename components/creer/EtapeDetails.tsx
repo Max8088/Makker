@@ -1,8 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { PAS, estVelo, texteAllure, titrePropose, type Brouillon } from '../../lib/brouillon';
-import { NIVEAUX } from '../../lib/sorties';
-import { RAYONS, creerStyles, useCouleurs } from '../../theme';
+import { creerStyles } from '../../theme';
+import ChoixNiveau from '../ChoixNiveau';
 import Champ from '../ui/Champ';
 import Compteur from '../ui/Compteur';
 import Puce from '../ui/Puce';
@@ -14,28 +14,12 @@ const OUVERT_A = [{ id: 'mixte', nom: 'Tout le monde' }, { id: 'femmes', nom: 'F
 
 /** Étape 3 : le niveau, la distance et les places. Tout est déjà rempli, il n'y a qu'à ajuster. */
 export default function EtapeDetails({ b, changer }: Props) {
-  const c = useCouleurs();
   const styles = useStyles();
   const pas = PAS[b.sport];
   return (
     <View style={styles.page}>
       <Texte variante="titre" accessibilityRole="header">Pour quel niveau ?</Texte>
-      <View style={styles.niveaux}>
-        {Object.entries(NIVEAUX).map(([id, n]) => {
-          const actif = b.niveau === id;
-          return (
-            <Pressable
-              key={id} style={[styles.niveau, actif && styles.niveauActif]} onPress={() => changer({ ...b, niveau: id })}
-              accessibilityRole="button" accessibilityState={{ selected: actif }}
-            >
-              <View style={styles.barres}>
-                {[1, 2, 3].map(r => <View key={r} style={{ width: 6, height: 6 + r * 5, borderRadius: 2, backgroundColor: actif ? c.surAccent : c.texte, opacity: r <= n.rang ? 1 : 0.3 }} />)}
-              </View>
-              <Texte variante="petit" maxFontSizeMultiplier={1} numberOfLines={1} style={{ color: actif ? c.surAccent : c.texte }}>{n.nom}</Texte>
-            </Pressable>
-          );
-        })}
-      </View>
+      <ChoixNiveau sport={b.sport} valeur={b.niveau} onChange={niveau => changer({ ...b, niveau })} />
 
       <View style={styles.bloc}>
         <Compteur libelle="Distance" valeur={b.distance} pas={pas.distance} min={1} max={400} unite="km" onChange={distance => changer({ ...b, distance })} />
@@ -61,13 +45,9 @@ export default function EtapeDetails({ b, changer }: Props) {
   );
 }
 
-const useStyles = creerStyles(c => StyleSheet.create({
+const useStyles = creerStyles(() => StyleSheet.create({
   page: { gap: 12 },
   suite: { marginTop: 14 },
-  niveaux: { flexDirection: 'row', gap: 8 },
-  niveau: { flex: 1, height: 84, borderRadius: RAYONS.bouton, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center', gap: 9 },
-  niveauActif: { backgroundColor: c.accent },
-  barres: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 22 },
   bloc: { marginTop: 8 },
   puces: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 }));

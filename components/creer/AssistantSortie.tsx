@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { brouillonDepuis, ceQuiManque, depart, ligneEnBase, nouveauBrouillon, texteHeure, type Brouillon } from '../../lib/brouillon';
 import { derniersDeparts, texteLieu, type Lieu } from '../../lib/lieux';
 import { photoDeSortie } from '../../lib/photos';
-import { LISTE_SPORTS, SPORTS, avecDelai, titreJour, type Sortie, type Sport } from '../../lib/sorties';
+import { lireSports, type SportPratique } from '../../lib/profils';
+import { SPORTS, avecDelai, titreJour, type Sortie } from '../../lib/sorties';
 import { supabase } from '../../lib/supabase';
 import { MARGE, RAYONS, TOUCHE, creerStyles } from '../../theme';
 import PhotoCadree from '../PhotoCadree';
@@ -34,6 +35,7 @@ export default function AssistantSortie({ sortie, onFermer, onEnregistree }: Pro
   const [etape, setEtape] = useState(0);
   const [envoi, setEnvoi] = useState(false);
   const [departs, setDeparts] = useState<Lieu[]>([]);
+  const [mesSports, setMesSports] = useState<SportPratique[]>([]);
   const touche = useRef(false);
 
   useEffect(() => {
@@ -45,15 +47,14 @@ export default function AssistantSortie({ sortie, onFermer, onEnregistree }: Pro
         if (!moi) return;
         const [lieux, profil] = await avecDelai(Promise.all([
           derniersDeparts(moi),
-          supabase.from('profiles').select('sport_principal, niveau').eq('id', moi).single(),
+          supabase.from('profiles').select('sport_principal, niveau, sports').eq('id', moi).single(),
         ]));
         if (!monte) return;
         setDeparts(lieux);
         // On démarre sur le sport et le niveau de la personne, sauf si elle a déjà commencé à remplir.
-        const sport = profil.data?.sport_principal as Sport | undefined;
-        if (!sortie && !touche.current && sport && LISTE_SPORTS.includes(sport)) {
-          setB(nouveauBrouillon(sport, profil.data?.niveau ?? 'intermediaire'));
-        }
+        const miens = profil.data ? lireSports(profil.data) : [];
+        setMesSports(miens);
+        if (!sortie && !touche.current && miens[0]) setB(nouveauBrouillon(miens[0].sport, miens[0].niveau));
       } catch (e) {
         console.error('Erreur préparation de la sortie:', e);
       }
@@ -61,7 +62,12 @@ export default function AssistantSortie({ sortie, onFermer, onEnregistree }: Pro
     return () => { monte = false; };
   }, [sortie]);
 
-  const changer = (x: Brouillon) => { touche.current = true; setB(x); };
+  const changer = (x: Brouillon) => {
+    touche.current = true;
+    // En changeant de sport, on propose le niveau de la personne dans ce sport.
+    const mien = x.sport !== b.sport ? mesSports.find(s => s.sport === x.sport) : undefined;
+    setB(mien ? { ...x, niveau: mien.niveau } : x);
+  };
   const aller = (n: number) => { Keyboard.dismiss(); setEtape(n); };
 
   const enregistrer = async () => {

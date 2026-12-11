@@ -5,6 +5,7 @@ import Bouton from '../components/ui/Bouton';
 import Puce from '../components/ui/Puce';
 import Texte from '../components/ui/Texte';
 import { defaultFilters, nombreFiltres, type Filters } from '../lib/filtres';
+import { repere } from '../lib/niveaux';
 import { LISTE_SPORTS, NIVEAUX, SPORTS } from '../lib/sorties';
 import { MARGE, MARQUE, creerStyles, useCouleurs } from '../theme';
 import type { NomIcone } from '../theme/icones';
@@ -136,6 +137,9 @@ export default function FiltersSheet({ visible, filters, onApply, onClose }: Pro
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.contenu}>
           {groupe('Sport', 'sport', CHOIX_SPORTS)}
           {groupe('Niveau', 'niveau', CHOIX_NIVEAUX)}
+          {repere(local.sport, local.niveau) && (
+            <Texte variante="detail" couleur="texteDoux">{NIVEAUX[local.niveau].nom} en {SPORTS[local.sport as keyof typeof SPORTS].enSport} : {repere(local.sport, local.niveau)}</Texte>
+          )}
           {groupe('Date', 'date', CHOIX_DATES)}
           {groupe('Créneau', 'creneau', CHOIX_CRENEAUX)}
           {echelle('Distance max', 'distanceMax', DISTANCES, 'km')}

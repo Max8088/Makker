@@ -19,21 +19,17 @@ export type SortieAffichee = Sortie & { debut: Date; inscrits: Personne[] };
 
 // ─── Sports et niveaux ────────────────────────────────────────────────────────
 
-export const SPORTS: Record<Sport, { nom: string; nomLong: string; icone: NomIcone }> = {
-  route: { nom: 'Route', nomLong: 'Vélo de route', icone: 'bicycle' },
-  vtt: { nom: 'VTT', nomLong: 'VTT', icone: 'mountains' },
-  trail: { nom: 'Trail', nomLong: 'Trail', icone: 'person-simple-hike' },
-  running: { nom: 'Running', nomLong: 'Running', icone: 'person-simple-run' },
+export const SPORTS: Record<Sport, { nom: string; nomLong: string; /** Dans une phrase : « Ton niveau en … ». */ enSport: string; icone: NomIcone }> = {
+  route: { nom: 'Route', nomLong: 'Vélo de route', enSport: 'vélo de route', icone: 'bicycle' },
+  vtt: { nom: 'VTT', nomLong: 'VTT', enSport: 'VTT', icone: 'mountains' },
+  trail: { nom: 'Trail', nomLong: 'Trail', enSport: 'trail', icone: 'person-simple-hike' },
+  running: { nom: 'Running', nomLong: 'Running', enSport: 'running', icone: 'person-simple-run' },
 };
 export const LISTE_SPORTS = Object.keys(SPORTS) as Sport[];
 
 export const infosSport = (sport: string) => SPORTS[sport as Sport] ?? SPORTS.running;
 
-export const NIVEAUX: Record<string, { nom: string; rang: 1 | 2 | 3 }> = {
-  facile: { nom: 'Facile', rang: 1 },
-  intermediaire: { nom: 'Intermédiaire', rang: 2 },
-  difficile: { nom: 'Difficile', rang: 3 },
-};
+export { NIVEAUX } from './niveaux';
 
 // ─── Dates ────────────────────────────────────────────────────────────────────
 

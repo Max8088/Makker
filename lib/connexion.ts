@@ -1,4 +1,8 @@
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as WebBrowser from 'expo-web-browser';
 import { supabase } from './supabase';
+
+WebBrowser.maybeCompleteAuthSession();
 
 /** Longueur minimale d'un mot de passe. */
 export const MDP_MIN = 8;
@@ -59,3 +63,74 @@ export async function renvoyerConfirmation(email: string) {
 
 /** Vrai si cette inscription vise une adresse déjà prise : Supabase répond alors un faux compte, sans identité. */
 export const compteExistant = (user: { identities?: unknown[] } | null) => !!user && user.identities?.length === 0;
+
+/** Valide le code de confirmation reçu par e-mail après une inscription. La personne est alors connectée. */
+export async function confirmerAdresse(email: string, code: string) {
+  const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+  if (error) throw error;
+}
+
+/** Crée le profil d'une nouvelle personne. Les étapes d'inscription le complètent ensuite. */
+async function creerProfil(id: string, prenom: string, nom = '', avatar_url: string | null = null) {
+  const { data: existe } = await supabase.from('profiles').select('id').eq('id', id).maybeSingle();
+  if (existe) return;
+  const { error } = await supabase.from('profiles').insert({
+    id, prenom, nom, ville: '', sport_principal: 'route', niveau: 'intermediaire', onboarding_completed: false, ...(avatar_url ? { avatar_url } : {}),
+  });
+  // Les étapes d'inscription recréent le profil s'il manque : ce n'est pas bloquant.
+  if (error) console.error('Erreur création du profil:', error);
+}
+
+export async function seConnecter(email: string, motDePasse: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: motDePasse });
+  if (error) throw error;
+}
+
+/** Rend vrai si l'adresse doit d'abord être confirmée par e-mail. */
+export async function sInscrire(prenom: string, email: string, motDePasse: string): Promise<boolean> {
+  const { data, error } = await supabase.auth.signUp({ email: email.trim(), password: motDePasse });
+  if (error) throw error;
+  if (compteExistant(data.user)) throw { code: 'user_already_exists' };
+  if (data.user) await creerProfil(data.user.id, prenom.trim());
+  return !data.session;
+}
+
+/** Rend faux si la personne a renoncé. */
+export async function avecApple(): Promise<boolean> {
+  try {
+    const r = await AppleAuthentication.signInAsync({
+      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
+    });
+    if (!r.identityToken) throw new Error('Aucun jeton renvoyé par Apple');
+    const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token: r.identityToken });
+    if (error) throw error;
+    // Apple ne donne le nom qu'à la toute première connexion.
+    if (data.user) await creerProfil(data.user.id, r.fullName?.givenName ?? '', r.fullName?.familyName ?? '');
+    return true;
+  } catch (e: any) {
+    if (e?.code === 'ERR_REQUEST_CANCELED') return false;
+    throw e;
+  }
+}
+
+/** Rend faux si la personne a renoncé. */
+export async function avecGoogle(): Promise<boolean> {
+  const retour = 'makker://';
+  const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: retour, skipBrowserRedirect: true } });
+  if (error) throw error;
+  if (!data?.url) throw new Error('Adresse de connexion absente');
+  const r = await WebBrowser.openAuthSessionAsync(data.url, retour);
+  if (r.type !== 'success' || !r.url) return false;
+  const params = new URLSearchParams(r.url.split('#')[1] || r.url.split('?')[1] || '');
+  const access_token = params.get('access_token');
+  const refresh_token = params.get('refresh_token');
+  if (!access_token || !refresh_token) throw new Error(params.get('error_description') ?? 'Connexion Google refusée');
+  const { data: session, error: e2 } = await supabase.auth.setSession({ access_token, refresh_token });
+  if (e2) throw e2;
+  if (session.user) {
+    const infos = session.user.user_metadata ?? {};
+    const [prenom = '', ...reste] = String(infos.full_name ?? infos.name ?? '').trim().split(' ');
+    await creerProfil(session.user.id, prenom, reste.join(' '), infos.avatar_url ?? null);
+  }
+  return true;
+}

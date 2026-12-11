@@ -5,14 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BarreEtat from '../components/BarreEtat';
 import { usePlaceBarre } from '../components/BarreOnglets';
 import LigneSortie from '../components/LigneSortie';
-import Niveau from '../components/Niveau';
 import EnteteProfil, { HAUTEUR_PHOTO } from '../components/profil/EnteteProfil';
 import Bouton from '../components/ui/Bouton';
 import BoutonRond from '../components/ui/BoutonRond';
 import Icone from '../components/ui/Icone';
 import Texte from '../components/ui/Texte';
 import { photoDeProfil } from '../lib/photos';
-import { NIVEAUX_PERSONNE, bilan, chargerMonProfil, milliers, type Profil } from '../lib/profils';
+import { NIVEAUX } from '../lib/niveaux';
+import { bilan, chargerMonProfil, lireSports, milliers, type Profil } from '../lib/profils';
 import { ajouterInscrits, avecDelai, estAVenir, infosSport, sortiesDe, type Sortie, type SortieAffichee } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
 import { MARGE, TOUCHE, creerStyles, useCouleurs } from '../theme';
@@ -93,7 +93,6 @@ export default function ProfileScreen() {
     );
   }
 
-  const sport = profil.sport_principal ? infosSport(profil.sport_principal) : null;
   const montrees = toutes ? aVenir : aVenir.slice(0, VISIBLES);
   const photo = photoDeProfil(profil);
 
@@ -112,17 +111,12 @@ export default function ProfileScreen() {
 
         <View style={styles.corps}>
           <View style={styles.puces}>
-            {sport && (
-              <View style={styles.puce}>
-                <Icone nom={sport.icone} taille={21} poids="gras" />
-                <Texte variante="detailFort">{sport.nom}</Texte>
+            {lireSports(profil).map(s => (
+              <View key={s.sport} style={styles.puce}>
+                <Icone nom={infosSport(s.sport).icone} taille={21} poids="gras" />
+                <Texte variante="detailFort">{infosSport(s.sport).nom}, {NIVEAUX[s.niveau].nom.toLowerCase()}</Texte>
               </View>
-            )}
-            {profil.niveau && (
-              <View style={styles.puce}>
-                <Niveau niveau={profil.niveau} nom={NIVEAUX_PERSONNE[profil.niveau]} couleur={c.texte} variante="detailFort" />
-              </View>
-            )}
+            ))}
           </View>
 
           {passees.length > 0 && <View style={styles.chiffres}>
