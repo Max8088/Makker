@@ -63,17 +63,18 @@ _Dernière mise à jour : 10/12/2026_
 |---|---|
 | ~~Choisir la direction de design~~ (Maxime : direction 3 « L'affiche », version hybride, le 10/12/2026) | ~~petit~~ |
 | ~~Valider les six planches de la direction 3~~ (validées le 10/12/2026) | ~~petit~~ |
-| Étape 1. Système : thème, polices, icônes, barre d'onglets (codé, PR à valider) | moyen |
-| Étape 2. Sorties et fiche, avec les états et l'écran vide (codé, PR à valider) | moyen |
+| ~~Étape 1. Système : thème, polices, icônes, barre d'onglets~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
+| ~~Étape 2. Sorties et fiche, avec les états et l'écran vide~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
 | Espace de stockage `banque-photos` : à créer dans Supabase, puis y déposer les photos | petit |
-| Étape 3. Créer en 3 étapes, écran « Voici ton affiche », QR code, WhatsApp (codé, PR à valider) | gros |
+| ~~Étape 3. Créer en 3 étapes, écran « Voici ton affiche », QR code, WhatsApp~~ (testée par Maxime le 10/12/2026) | ~~gros~~ |
 | Étape 3 bis. Partage de l'affiche en story Instagram (demande un nouveau build), « Changer la photo » (demande une colonne en base), page web par sortie | moyen |
-| Étape 4. Messages (codé, PR à valider) | moyen |
-| Étape 5. Profil : le mien, celui des autres, réglages, notifications (codé, PR à valider) | moyen |
+| ~~Étape 4. Messages~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
+| ~~Étape 5. Profil : le mien, celui des autres, réglages, notifications~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
 | ~~Étape 5 bis. Messages privés sans système de partenaires : migration `20261210000500_messages_prives.sql`~~ (appliquée par Maxime le 10/12/2026) | ~~petit~~ |
 | Étape 5 ter. Fiabilité : l'organisateur confirme qui était là après la sortie (rien ne s'affiche avant) | moyen |
-| Étape 6. Carte : nouvel écran (codé, PR à valider) | moyen |
+| ~~Étape 6. Carte : nouvel écran~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
 | Étape 6 bis. Plan Google Maps aux couleurs de Makker : style prêt, il manque la clé Google de Maxime, puis un nouveau build | petit |
+| Connexion, inscription et administration : encore à l'ancien style, avec des emojis (maquette à proposer) | moyen |
 | Plus tard : le tracé du parcours (GPX) sur la carte et la fiche | gros |
 
 ## 4. Lancement Android
@@ -110,6 +111,8 @@ _Dernière mise à jour : 10/12/2026_
 - 10/12/2026 : pas de système d'amis en V1. Le profil public propose « Envoyer un message ».
   La fiabilité ne s'affiche qu'à partir de 3 sorties et si elle atteint 80 %.
 - 10/12/2026 : l'affiche partagée montre le niveau et un lien court ou un QR code vers la sortie.
+- 11/12/2026 : toutes les étapes de la refonte sont réunies dans `claude/refonte-design`. La PR finale vers
+  `main` attend les photos en ligne et l'accord de Maxime.
 - 10/12/2026 : blocage au démarrage corrigé dans la 1.1.0 (build 9), envoyée sur TestFlight.
 - 10/12/2026 : la carte ne demande la position que si on touche « Autour de moi ».
 - 10/12/2026 : on peut écrire en privé à quelqu'un avec qui on a une sortie en commun, à
