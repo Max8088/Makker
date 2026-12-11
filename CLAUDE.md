@@ -78,9 +78,15 @@ en base). Dans `sorties` :
 ## Règles techniques (leçons déjà apprises, ne pas les réapprendre)
 - Chaque appel Supabase async : `try/catch` + `finally { setLoading(false) }` + garde-fou
   `setTimeout` de 8 s + drapeau `isMounted`. Sans ça, les écrans restent bloqués en chargement.
+- Ne jamais attendre (`await`) un appel Supabase dans `onAuthStateChange` : Supabase attend la fin
+  de cette fonction, et toute l'app se bloque à chaque renouvellement de la connexion.
+- Page par-dessus une autre (`absoluteFill`) : pas de `zIndex` à côté. Sur iPhone, une vue sans fond
+  laisse remonter le `zIndex` de ses enfants, et la page ouverte passe derrière.
 - Upload de photo ou vidéo : toujours passer par `envoyerFichier` (`lib/upload.ts`). Depuis
   Expo 56, `fetch` refuse les fichiers `{ uri }` dans un `FormData`, et `arrayBuffer()` échoue
   sur iOS.
+- Recherche de lieux (`lib/lieux.ts`) : Photon et le service d'adresses de l'État. Ne pas revenir
+  à Nominatim : ses conditions interdisent la recherche au fil de la saisie.
 - Clavier du chat : `keyboardDidShow`, pas `keyboardWillShow`.
 - Realtime : ne pas rappeler `fetchMessages` après un insert (sinon les messages apparaissent
   en double).
@@ -139,10 +145,13 @@ en base). Dans `sorties` :
 - Charte officielle :
   - couleurs : violet `#5246E5` et navy `#101126` ;
   - typographies : Space Grotesk pour les titres, Inter pour le texte.
-- Écarts actuels dans le code, que Maxime tranchera pendant la refonte :
-  - le code utilise `#5B52F0` et `#1a1a2e`, avec 30 couleurs codées en dur ;
-  - aucune police n'est chargée ;
-  - environ 190 lignes utilisent des emojis comme icônes.
+- Direction validée : « L'affiche » (fond navy, photos en noir et blanc, violet en bandeau).
+  Les planches sont dans `App cyclisme/Maquettes app`.
+- Dans le code : `theme/` (couleurs, typo, mesures), `components/ui/` (texte, icône, boutons).
+  Un écran refait n'utilise que ça. Les icônes viennent de Phosphor, réduites par
+  `scripts/icones.py` : pour en ajouter une, compléter la liste puis relancer le script.
+- Les écrans pas encore refaits gardent l'ancien style (emojis, couleurs en dur) : ne pas s'en
+  inspirer. La liste `ECRANS_REFAITS` de `components/BarreOnglets.tsx` dit où on en est.
 - Cible :
   - un fichier de thème unique (couleurs, typo, espacements, rayons) ;
   - les polices de la charte chargées ;

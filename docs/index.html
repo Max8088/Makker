@@ -8,11 +8,11 @@
   :root {
     --bg: #F4F3FF;
     --surface: #ffffff;
-    --primary: #5B52F0;
+    --primary: #5246E5;
     --accent: #EEEDFE;
     --border: #DDD8FF;
-    --text: #1a1a2e;
-    --text-secondary: #8888bb;
+    --text: #101126;
+    --text-secondary: #5C5F86;
   }
 
   * { box-sizing: border-box; }
@@ -139,7 +139,7 @@
         </svg>
       </div>
       <h1>Politique de confidentialité</h1>
-      <div class="updated">Dernière mise à jour : 17 juin 2026</div>
+      <div class="updated">Dernière mise à jour : 10 décembre 2026</div>
     </div>
 
     <div class="card">
@@ -159,7 +159,7 @@
       <h2>2. Données que nous collectons</h2>
       <span class="badge">Compte</span>
       <ul>
-        <li>Adresse e-mail (inscription classique ou via Google)</li>
+        <li>Adresse e-mail (inscription classique, ou via Apple ou Google)</li>
         <li>Prénom, nom</li>
         <li>Mot de passe (stocké de façon chiffrée, jamais en clair)</li>
       </ul>
@@ -170,13 +170,19 @@
         <li>Sport principal et niveau pratiqué</li>
         <li>Créneaux horaires préférés</li>
         <li>Photo de profil (optionnelle)</li>
+        <li>Genre (optionnel), utilisé seulement pour les sorties réservées aux femmes ou aux hommes</li>
       </ul>
 
       <span class="badge">Contenu généré</span>
       <ul>
         <li>Sorties créées (titre, lieu, date, distance, dénivelé, description)</li>
-        <li>Messages échangés dans les conversations liées aux sorties</li>
+        <li>Messages échangés dans les conversations liées aux sorties et en privé</li>
         <li>Photos et vidéos partagées dans les conversations</li>
+      </ul>
+
+      <span class="badge">Téléphone</span>
+      <ul>
+        <li>Identifiant de notification, uniquement si vous acceptez les notifications</li>
       </ul>
 
       <span class="badge">Localisation</span>
@@ -193,7 +199,8 @@
         <li>Vous permettre de trouver des sorties et des partenaires sportifs compatibles
         avec votre niveau, votre sport et votre zone géographique</li>
         <li>Afficher les sorties à proximité de votre position sur la carte</li>
-        <li>Permettre la messagerie entre participants d'une même sortie</li>
+        <li>Permettre la messagerie entre participants d'une même sortie, et la messagerie privée</li>
+        <li>Vous prévenir d'un nouveau message ou d'un nouveau participant</li>
         <li>Améliorer le fonctionnement et la sécurité de l'application</li>
       </ul>
       <p>Nous ne vendons jamais vos données à des tiers et ne les utilisons pas à des fins publicitaires.</p>
@@ -205,11 +212,18 @@
         Vos informations de profil (prénom, photo, ville, sport, niveau) sont visibles par les
         autres utilisateurs de l'application, notamment les participants des sorties que vous
         rejoignez ou créez. Les messages et médias partagés dans une conversation sont visibles
-        uniquement par les participants de cette sortie.
+        uniquement par les participants de cette sortie. Les messages privés sont visibles uniquement
+        par les deux personnes concernées.
       </p>
       <p>
         Vos données sont hébergées par notre prestataire d'infrastructure technique (Supabase),
         qui agit en tant que sous-traitant et ne les utilise à aucune autre fin.
+      </p>
+      <p>
+        Pour afficher une notification sur votre téléphone, son contenu (prénom de l'expéditeur et
+        début du message) passe par les services d'Expo, puis d'Apple ou de Google. Pour trouver un
+        lieu de départ, le texte que vous saisissez est envoyé à deux services de recherche
+        d'adresses, Photon (Komoot) et la Géoplateforme de l'IGN, sans être relié à votre compte.
       </p>
     </div>
 
@@ -218,7 +232,8 @@
       <p>
         Vos données sont conservées tant que votre compte est actif. Vous pouvez demander la
         suppression complète de votre compte et de toutes les données associées à tout moment,
-        en nous contactant à l'adresse indiquée ci-dessus.
+        directement dans l'application (Profil, Réglages, Supprimer mon compte) ou en nous
+        contactant à l'adresse indiquée ci-dessus.
       </p>
     </div>
 

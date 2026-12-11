@@ -1,656 +1,233 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image, Alert } from 'react-native';
-import { supabase } from '../lib/supabase';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import BarreEtat from '../components/BarreEtat';
+import { useBarreMasquee } from '../components/BarreOnglets';
+import LigneSortie from '../components/LigneSortie';
+import EnteteProfil, { HAUTEUR_PHOTO } from '../components/profil/EnteteProfil';
 import SwipeBack from '../components/SwipeBack';
+import Bouton from '../components/ui/Bouton';
+import BoutonRond from '../components/ui/BoutonRond';
+import Icone from '../components/ui/Icone';
+import Texte from '../components/ui/Texte';
+import { photoDeProfil } from '../lib/photos';
+import { bloquer, chargerProfil, debloquer, estBloque, jourMois, moisAnnee, pratique, signalerProfil, type ProfilPublic } from '../lib/profils';
+import { ajouterInscrits, avecDelai, estAVenir, infosSport, sortiesDe, titreSortie, type Sortie, type SortieAffichee } from '../lib/sorties';
+import { supabase } from '../lib/supabase';
+import { MARGE, RAYONS, creerStyles, useCouleurs } from '../theme';
+import type { NomIcone } from '../theme/icones';
 import DirectChatScreen from './DirectChatScreen';
+import RideDetailScreen from './RideDetailScreen';
 
-const SPORT_COLORS: { [key: string]: string } = {
-  route: '#4F46E5', vtt: '#F59F00', trail: '#2D6A4F', running: '#610230',
-};
-const SPORT_BG: { [key: string]: string } = {
-  route: '#EEF2FF', vtt: '#FFFBEB', trail: '#F0FDF4', running: '#F9F0F4',
-};
-const SPORT_EMOJIS: { [key: string]: string } = {
-  route: '🚴', vtt: '🚵', trail: '🏔️', running: '🏃',
-};
-const SPORT_LABELS: { [key: string]: string } = {
-  route: 'Cyclisme Route', vtt: 'VTT', trail: 'Trail', running: 'Running',
-};
-const NIVEAU_CONFIG: { [key: string]: { color: string; bg: string } } = {
-  facile:        { color: '#2D6A4F', bg: '#F0FDF4' },
-  intermediaire: { color: '#D97706', bg: '#FFFBEB' },
-  difficile:     { color: '#610230', bg: '#F9F0F4' },
-};
+const RAISONS = ['Comportement inapproprié', 'Faux profil', 'Harcèlement', 'Autre'];
 
-const capitalize = (str: string) =>
-  str ? str.charAt(0).toUpperCase() + str.slice(1) : str;
+type Props = { userId: string; onBack: () => void };
 
-type Profile = {
-  id: string; prenom: string; nom: string; ville: string;
-  sport_principal: string; niveau: string; avatar_url?: string;
-};
-type Sortie = {
-  id: string; titre: string; sport: string; distance: string; elevation: string; date_sortie: string;
-};
-type Props = { userId: string; onBack: () => void; };
-
-// État de la relation de partenariat entre l'utilisateur courant et ce profil
-type PartnerState =
-  | 'none'          // aucune relation
-  | 'sent'          // j'ai envoyé une demande (en attente)
-  | 'received'      // cette personne m'a envoyé une demande
-  | 'partners';     // on est partenaires
-
+/** Le profil de quelqu'un d'autre. Une seule question : est-ce que je peux partir avec cette personne ? */
 export default function PublicProfileScreen({ userId, onBack }: Props) {
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [sorties, setSorties] = useState<Sortie[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [isBlocked, setIsBlocked] = useState(false);
-  const [isOwnProfile, setIsOwnProfile] = useState(false);
-  const [partnerState, setPartnerState] = useState<PartnerState>('none');
-  const [partnerLoading, setPartnerLoading] = useState(false);
-  const [partnersCount, setPartnersCount] = useState(0);
-  const [openDirectChat, setOpenDirectChat] = useState(false);
+  const c = useCouleurs();
+  const styles = useStyles();
+  const { top: haut, bottom: bas } = useSafeAreaInsets();
+  useBarreMasquee();
 
-  useEffect(() => { fetchProfile(); fetchSorties(); checkIfBlocked(); checkPartnership(); fetchPartnersCount(); }, []);
+  const [moi, setMoi] = useState<string | null>(null);
+  const [profil, setProfil] = useState<ProfilPublic | null>(null);
+  const [sorties, setSorties] = useState<SortieAffichee[]>([]);
+  const [bloque, setBloque] = useState(false);
+  const [erreur, setErreur] = useState(false);
+  const [ecrire, setEcrire] = useState(false);
+  const [ouverte, setOuverte] = useState<Sortie | null>(null);
+  const [photoAffichee, setPhotoAffichee] = useState(false);
+  const [defile, setDefile] = useState(false);
 
-  const fetchProfile = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    setIsOwnProfile(user?.id === userId);
-    const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
-    if (data) setProfile(data);
-    setLoading(false);
-  };
+  const monte = useRef(true);
+  useEffect(() => {
+    monte.current = true;
+    return () => { monte.current = false; };
+  }, []);
 
-  const fetchSorties = async () => {
-    const { data } = await supabase
-      .from('sorties')
-      .select('id, titre, sport, distance, elevation, date_sortie')
-      .eq('createur_id', userId)
-      .order('created_at', { ascending: false })
-    setSorties(data || []);
-  };
-
-  const checkIfBlocked = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data } = await supabase
-      .from('blocked_users')
-      .select('id')
-      .eq('blocker_id', user.id)
-      .eq('blocked_id', userId)
-      .maybeSingle();
-    setIsBlocked(!!data);
-  };
-
-  // ─── Partenariat ───────────────────────────────────────────────────────────
-
-  // Détermine l'état de la relation entre l'utilisateur courant et ce profil
-  const checkPartnership = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user || user.id === userId) return;
-
-    // Cherche une relation dans les deux sens
-    const { data } = await supabase
-      .from('partnerships')
-      .select('requester_id, addressee_id, status')
-      .or(`and(requester_id.eq.${user.id},addressee_id.eq.${userId}),and(requester_id.eq.${userId},addressee_id.eq.${user.id})`)
-      .maybeSingle();
-
-    if (!data) { setPartnerState('none'); return; }
-
-    if (data.status === 'accepted') {
-      setPartnerState('partners');
-    } else if (data.requester_id === user.id) {
-      setPartnerState('sent');       // j'ai demandé, en attente
-    } else {
-      setPartnerState('received');   // on m'a demandé
+  const charger = useCallback(async () => {
+    try {
+      const { data: { session } } = await avecDelai(supabase.auth.getSession());
+      if (!session) throw new Error('Connexion indisponible');
+      const id = session.user.id;
+      const [p, siennes, b] = await avecDelai(Promise.all([
+        chargerProfil(userId), sortiesDe(userId).then(ajouterInscrits), id === userId ? false : estBloque(userId, id),
+      ]));
+      if (!monte.current) return;
+      setMoi(id);
+      setProfil(p);
+      setSorties(siennes);
+      setBloque(b);
+      setErreur(false);
+    } catch (e) {
+      console.error('Erreur chargement du profil:', e);
+      if (monte.current) setErreur(true);
     }
-  };
+  }, [userId]);
 
-  // Compte le nombre de partenaires de ce profil (relations acceptées)
-  const fetchPartnersCount = async () => {
-    const { count } = await supabase
-      .from('partnerships')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'accepted')
-      .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
-    setPartnersCount(count || 0);
-  };
+  useEffect(() => { charger(); }, [charger]);
 
-  // Envoyer une demande de partenariat
-  const sendRequest = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    setPartnerLoading(true);
-    const { error } = await supabase
-      .from('partnerships')
-      .insert({ requester_id: user.id, addressee_id: userId, status: 'pending' });
-    setPartnerLoading(false);
-    if (error) {
-      Alert.alert('Erreur', "Impossible d'envoyer la demande.");
-      return;
-    }
-    setPartnerState('sent');
-  };
-
-  // Annuler une demande que j'ai envoyée
-  const cancelRequest = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    setPartnerLoading(true);
-    const { error } = await supabase
-      .from('partnerships')
-      .delete()
-      .eq('requester_id', user.id)
-      .eq('addressee_id', userId);
-    setPartnerLoading(false);
-    if (error) {
-      Alert.alert('Erreur', "Impossible d'annuler la demande.");
-      return;
-    }
-    setPartnerState('none');
-  };
-
-  // Accepter une demande reçue
-  const acceptRequest = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    setPartnerLoading(true);
-    const { error } = await supabase
-      .from('partnerships')
-      .update({ status: 'accepted', updated_at: new Date().toISOString() })
-      .eq('requester_id', userId)
-      .eq('addressee_id', user.id);
-    setPartnerLoading(false);
-    if (error) {
-      Alert.alert('Erreur', "Impossible d'accepter la demande.");
-      return;
-    }
-    setPartnerState('partners');
-    fetchPartnersCount();
-  };
-
-  // Refuser une demande reçue
-  const declineRequest = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    setPartnerLoading(true);
-    const { error } = await supabase
-      .from('partnerships')
-      .delete()
-      .eq('requester_id', userId)
-      .eq('addressee_id', user.id);
-    setPartnerLoading(false);
-    if (error) {
-      Alert.alert('Erreur', "Impossible de refuser la demande.");
-      return;
-    }
-    setPartnerState('none');
-  };
-
-  // Retirer un partenaire existant
-  const removePartner = () => {
-    Alert.alert(
-      'Retirer ce partenaire',
-      `${profile?.prenom} ne sera plus ton partenaire.`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Retirer',
-          style: 'destructive',
-          onPress: async () => {
-            const { data: { user } } = await supabase.auth.getUser();
-            if (!user) return;
-            setPartnerLoading(true);
-            const { error } = await supabase
-              .from('partnerships')
-              .delete()
-              .or(`and(requester_id.eq.${user.id},addressee_id.eq.${userId}),and(requester_id.eq.${userId},addressee_id.eq.${user.id})`);
-            setPartnerLoading(false);
-            if (error) {
-              Alert.alert('Erreur', "Impossible de retirer ce partenaire.");
-              return;
-            }
-            setPartnerState('none');
-            fetchPartnersCount();
-          },
-        },
-      ]
-    );
-  };
-
-  const handleToggleBlock = () => {
-    if (isBlocked) {
-      Alert.alert(
-        'Débloquer',
-        `Débloquer ${profile?.prenom} ? Cette personne pourra à nouveau te contacter et voir ton contenu.`,
-        [
-          { text: 'Annuler', style: 'cancel' },
-          { text: 'Débloquer', onPress: confirmUnblock },
-        ]
-      );
-    } else {
-      Alert.alert(
-        'Bloquer cet utilisateur',
-        `${profile?.prenom} ne pourra plus t'envoyer de messages et son contenu ne s'affichera plus dans ton fil.`,
-        [
-          { text: 'Annuler', style: 'cancel' },
-          { text: 'Bloquer', style: 'destructive', onPress: confirmBlock },
-        ]
-      );
-    }
-  };
-
-  const confirmBlock = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { error } = await supabase
-      .from('blocked_users')
-      .insert({ blocker_id: user.id, blocked_id: userId });
-    if (error) {
-      Alert.alert('Erreur', "Impossible de bloquer cet utilisateur.");
-      return;
-    }
-    setIsBlocked(true);
-    Alert.alert('Utilisateur bloqué', `${profile?.prenom} a été bloqué.`, [
-      { text: 'OK', onPress: onBack },
-    ]);
-  };
-
-  const confirmUnblock = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { error } = await supabase
-      .from('blocked_users')
-      .delete()
-      .eq('blocker_id', user.id)
-      .eq('blocked_id', userId);
-    if (error) {
-      Alert.alert('Erreur', "Impossible de débloquer cet utilisateur.");
-      return;
-    }
-    setIsBlocked(false);
-    Alert.alert('Utilisateur débloqué', '');
-  };
-
-  const initiales = profile
-    ? `${profile.prenom?.[0] || ''}${profile.nom?.[0] || ''}`.toUpperCase()
-    : '?';
-
-  const sportKey = profile?.sport_principal || 'route';
-  const mainColor = SPORT_COLORS[sportKey] || '#5B52F0';
-  const mainBg = SPORT_BG[sportKey] || '#EEEDFE';
-  const niveauConf = NIVEAU_CONFIG[profile?.niveau || 'intermediaire'];
-
-  // Stats calculées
-  const kmTotal = sorties.reduce((acc, s) => acc + (parseFloat(s.distance) || 0), 0);
-  const kmTotalLabel = kmTotal > 0 ? `${Math.round(kmTotal)} km` : '—';
-
-  // ─── Sépare les sorties à venir (publiques) des sorties passées (réservées aux partenaires) ─
-  const isPast = (dateStr: string): boolean => {
-    if (!dateStr) return false;
-    const p = dateStr.split('/');
-    if (p.length !== 3) return false;
-    const d = new Date(parseInt(p[2]), parseInt(p[1]) - 1, parseInt(p[0]));
-    d.setHours(0, 0, 0, 0);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return d < today;
-  };
-
-  const toDate = (dateStr: string): number => {
-    if (!dateStr) return 0;
-    const p = dateStr.split('/');
-    if (p.length !== 3) return 0;
-    return new Date(parseInt(p[2]), parseInt(p[1]) - 1, parseInt(p[0])).getTime();
-  };
-
-  const sortiesAVenir = sorties
-    .filter(s => !isPast(s.date_sortie))
-    .sort((a, b) => toDate(a.date_sortie) - toDate(b.date_sortie));
-  const sortiesPassees = sorties
-    .filter(s => isPast(s.date_sortie))
-    .sort((a, b) => toDate(b.date_sortie) - toDate(a.date_sortie));
-
-  // Le contenu passé est visible si on est partenaire ou sur son propre profil
-  const canSeePast = isOwnProfile || partnerState === 'partners';
-
-  if (loading) return (
-    <SwipeBack onSwipeBack={onBack}>
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backBtn} onPress={onBack}><Text style={styles.backArrow}>←</Text></TouchableOpacity>
-          <Text style={styles.headerTitle}>Profil</Text>
-          <View style={{ width: 36 }} />
-        </View>
-        <View style={styles.loadingWrap}><Text style={styles.loadingText}>Chargement...</Text></View>
-      </View>
-    </SwipeBack>
-  );
-
-  // Ouvre le chat privé avec ce partenaire
-  if (openDirectChat && profile) {
+  if (!profil) {
     return (
-      <DirectChatScreen
-        partner={{ id: userId, prenom: profile.prenom, nom: profile.nom, avatar_url: profile.avatar_url }}
-        onBack={() => setOpenDirectChat(false)}
-      />
+      <SwipeBack onSwipeBack={onBack}>
+        <View style={styles.page}>
+          <BarreEtat surFondClair={!c.sombre} />
+          <View style={styles.attente}>
+            {erreur ? (
+              <>
+                <Texte variante="titre">Impossible de charger ce profil</Texte>
+                <Texte couleur="texteDoux">Vérifie ta connexion, puis réessaie.</Texte>
+                <Bouton titre="Réessayer" icone="arrow-clockwise" onPress={() => { setErreur(false); charger(); }} />
+              </>
+            ) : <ActivityIndicator color={c.texteDoux} />}
+          </View>
+          <View style={[styles.actions, { top: haut + 6 }]}><BoutonRond icone="arrow-left" libelle="Retour" onPress={onBack} /></View>
+        </View>
+      </SwipeBack>
     );
   }
 
-  return (
-    <SwipeBack onSwipeBack={onBack}>
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backBtn} onPress={onBack}><Text style={styles.backArrow}>←</Text></TouchableOpacity>
-          <Text style={styles.headerTitle}>Profil</Text>
-          <View style={{ width: 36 }} />
-        </View>
+  const cestMoi = moi === userId;
+  const prenom = profil.prenom;
+  const passees = sorties.filter(s => !estAVenir(s)).sort((a, b) => b.debut.getTime() - a.debut.getTime());
+  const aVenir = sorties.filter(estAVenir).sort((a, b) => a.debut.getTime() - b.debut.getTime());
+  const ensemble = cestMoi ? [] : passees.filter(s => s.inscrits.some(x => x.id === moi));
+  const photo = photoDeProfil(profil);
 
-        <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
+  const reessayer = (titre: string) => (e: unknown) => {
+    console.error(titre, e);
+    Alert.alert(titre, 'Vérifie ta connexion et réessaie.');
+  };
 
-          {/* ─── Carte profil ──────────────────────────────────────────── */}
-          <View style={[styles.profileCard, { borderColor: mainColor + '25' }]}>
-            <View style={[styles.profileCardAccent, { backgroundColor: mainColor }]} />
-            <View style={styles.profileCardInner}>
-              <View style={[styles.avatarWrap, { borderColor: mainColor + '40', backgroundColor: mainBg }]}>
-                {profile?.avatar_url ? (
-                  <Image source={{ uri: profile.avatar_url }} style={styles.avatarImg} />
-                ) : (
-                  <Text style={[styles.avatarText, { color: mainColor }]}>{initiales}</Text>
-                )}
-              </View>
-              <Text style={styles.profileName}>{profile?.prenom} {profile?.nom}</Text>
-              <Text style={styles.locationText}>📍 {profile?.ville}</Text>
+  const signaler = () => Alert.alert(`Signaler ${prenom}`, 'Pour quelle raison ?', [
+    ...RAISONS.map(r => ({
+      text: r, onPress: () => {
+        signalerProfil(userId, moi!, r)
+          .then(() => Alert.alert('Merci', 'Notre équipe examinera ce profil sous 24 h et prendra les mesures nécessaires.'))
+          .catch(reessayer('Signalement impossible'));
+      },
+    })),
+    { text: 'Annuler', style: 'cancel' as const },
+  ]);
 
-              <View style={styles.badgesRow}>
-                <View style={[styles.badge, { backgroundColor: mainBg, borderColor: mainColor + '40' }]}>
-                  <Text style={styles.badgeEmoji}>{SPORT_EMOJIS[sportKey]}</Text>
-                  <Text style={[styles.badgeText, { color: mainColor }]}>{SPORT_LABELS[sportKey]}</Text>
-                </View>
-                {niveauConf && (
-                  <View style={[styles.badge, { backgroundColor: niveauConf.bg, borderColor: niveauConf.color + '40' }]}>
-                    <Text style={[styles.badgeText, { color: niveauConf.color }]}>📈 {profile?.niveau}</Text>
-                  </View>
-                )}
-              </View>
+  const demanderBlocage = () => Alert.alert(`Bloquer ${prenom} ?`, 'Tu ne verras plus ses sorties, et vous ne pourrez plus vous écrire en privé.', [
+    { text: 'Annuler', style: 'cancel' },
+    {
+      text: 'Bloquer', style: 'destructive', onPress: () => {
+        bloquer(userId, moi!).then(() => { if (monte.current) setBloque(true); }).catch(reessayer('Blocage impossible'));
+      },
+    },
+  ]);
 
-              <View style={styles.statsRow}>
-                <View style={styles.statItem}>
-                  <Text style={[styles.statVal, { color: mainColor }]}>{sorties.length}</Text>
-                  <Text style={styles.statLabel}>Sorties</Text>
-                </View>
-                <View style={[styles.statDivider, { backgroundColor: mainColor + '20' }]} />
-                <View style={styles.statItem}>
-                  <Text style={[styles.statVal, { color: mainColor }]}>{kmTotalLabel}</Text>
-                  <Text style={styles.statLabel}>km total</Text>
-                </View>
-                <View style={[styles.statDivider, { backgroundColor: mainColor + '20' }]} />
-                <View style={styles.statItem}>
-                  <Text style={[styles.statVal, { color: mainColor }]}>{partnersCount}</Text>
-                  <Text style={styles.statLabel}>Partenaires</Text>
-                </View>
-              </View>
+  const lever = () => {
+    debloquer(userId, moi!).then(() => { if (monte.current) setBloque(false); }).catch(reessayer('Déblocage impossible'));
+  };
 
-              {/* ─── Bouton partenaire ────────────────────────────────── */}
-              {!isOwnProfile && !isBlocked && (
-                <View style={styles.partnerBtnWrap}>
-                  {partnerState === 'none' && (
-                    <TouchableOpacity
-                      style={[styles.partnerBtn, { backgroundColor: mainColor }, partnerLoading && { opacity: 0.6 }]}
-                      onPress={sendRequest}
-                      disabled={partnerLoading}
-                      activeOpacity={0.85}
-                    >
-                      <Text style={styles.partnerBtnText}>+ Ajouter en partenaire</Text>
-                    </TouchableOpacity>
-                  )}
+  const menu = () => Alert.alert(prenom, undefined, [
+    { text: 'Signaler', onPress: signaler },
+    bloque ? { text: 'Débloquer', onPress: lever } : { text: 'Bloquer', style: 'destructive', onPress: demanderBlocage },
+    { text: 'Annuler', style: 'cancel' },
+  ]);
 
-                  {partnerState === 'sent' && (
-                    <TouchableOpacity
-                      style={[styles.partnerBtnOutline, { borderColor: mainColor + '50' }, partnerLoading && { opacity: 0.6 }]}
-                      onPress={cancelRequest}
-                      disabled={partnerLoading}
-                      activeOpacity={0.85}
-                    >
-                      <Text style={[styles.partnerBtnOutlineText, { color: mainColor }]}>⏳ Demande envoyée · Annuler</Text>
-                    </TouchableOpacity>
-                  )}
-
-                  {partnerState === 'received' && (
-                    <View style={styles.partnerReceivedRow}>
-                      <TouchableOpacity
-                        style={[styles.partnerBtn, { backgroundColor: mainColor, flex: 1 }, partnerLoading && { opacity: 0.6 }]}
-                        onPress={acceptRequest}
-                        disabled={partnerLoading}
-                        activeOpacity={0.85}
-                      >
-                        <Text style={styles.partnerBtnText}>✓ Accepter</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.partnerDeclineBtn, partnerLoading && { opacity: 0.6 }]}
-                        onPress={declineRequest}
-                        disabled={partnerLoading}
-                        activeOpacity={0.85}
-                      >
-                        <Text style={styles.partnerDeclineText}>Refuser</Text>
-                      </TouchableOpacity>
-                    </View>
-                  )}
-
-                  {partnerState === 'partners' && (
-                    <View style={styles.partnerRow}>
-                      <TouchableOpacity
-                        style={[styles.partnerMsgBtn, { backgroundColor: mainColor }]}
-                        onPress={() => setOpenDirectChat(true)}
-                        activeOpacity={0.85}
-                      >
-                        <Text style={styles.partnerMsgBtnText}>💬 Message</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.partnerBtnOutline, { borderColor: mainColor + '50', backgroundColor: mainBg, flex: 1 }]}
-                        onPress={removePartner}
-                        disabled={partnerLoading}
-                        activeOpacity={0.85}
-                      >
-                        <Text style={[styles.partnerBtnOutlineText, { color: mainColor }]}>🤝 Partenaires</Text>
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </View>
-              )}
-            </View>
-          </View>
-
-          {/* ─── Zone géographique ────────────────────────────────────── */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Zone géographique</Text>
-            <View style={[styles.infoCard, { borderColor: mainColor + '20' }]}>
-              <View style={styles.infoRow}>
-                <View style={[styles.infoIconWrap, { backgroundColor: mainColor + '15' }]}>
-                  <Text style={{ fontSize: 17 }}>📍</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.infoMain, { color: mainColor }]}>{profile?.ville || '—'} & alentours</Text>
-                  <Text style={styles.infoSub}>Rayon de 50 km</Text>
-                </View>
-              </View>
-            </View>
-          </View>
-
-          {/* ─── Sorties à venir (publiques) ──────────────────────────── */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Sorties à venir</Text>
-            {sortiesAVenir.length === 0 ? (
-              <View style={styles.infoCard}>
-                <Text style={styles.emptyText}>Aucune sortie à venir</Text>
-              </View>
-            ) : (
-              sortiesAVenir.map(ride => {
-                const rColor = SPORT_COLORS[ride.sport] || '#5B52F0';
-                const rBg = SPORT_BG[ride.sport] || '#EEEDFE';
-                return (
-                  <View key={ride.id} style={[styles.rideItem, { borderColor: rColor + '25' }]}>
-                    <View style={[styles.rideAccent, { backgroundColor: rColor }]} />
-                    <View style={[styles.rideIcon, { backgroundColor: rBg }]}>
-                      <Text style={{ fontSize: 18 }}>{SPORT_EMOJIS[ride.sport]}</Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.rideName} numberOfLines={1}>{capitalize(ride.titre)}</Text>
-                      <Text style={styles.rideDate}>{ride.date_sortie}</Text>
-                      <View style={styles.rideStatsRow}>
-                        <Text style={[styles.rideStat, { color: rColor }]}>📏 {ride.distance} km</Text>
-                        <Text style={[styles.rideStat, { color: rColor }]}>⛰️ {ride.elevation} m</Text>
-                      </View>
-                    </View>
-                  </View>
-                );
-              })
-            )}
-          </View>
-
-          {/* ─── Sorties passées (réservées aux partenaires) ──────────── */}
-          {sortiesPassees.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Historique des sorties</Text>
-
-              {canSeePast ? (
-                sortiesPassees.map(ride => {
-                  const rColor = SPORT_COLORS[ride.sport] || '#5B52F0';
-                  const rBg = SPORT_BG[ride.sport] || '#EEEDFE';
-                  return (
-                    <View key={ride.id} style={[styles.rideItem, { borderColor: rColor + '25', opacity: 0.85 }]}>
-                      <View style={[styles.rideAccent, { backgroundColor: rColor }]} />
-                      <View style={[styles.rideIcon, { backgroundColor: rBg }]}>
-                        <Text style={{ fontSize: 18 }}>{SPORT_EMOJIS[ride.sport]}</Text>
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.rideName} numberOfLines={1}>{capitalize(ride.titre)}</Text>
-                        <Text style={styles.rideDate}>{ride.date_sortie}</Text>
-                        <View style={styles.rideStatsRow}>
-                          <Text style={[styles.rideStat, { color: rColor }]}>📏 {ride.distance} km</Text>
-                          <Text style={[styles.rideStat, { color: rColor }]}>⛰️ {ride.elevation} m</Text>
-                        </View>
-                      </View>
-                    </View>
-                  );
-                })
-              ) : (
-                <TouchableOpacity
-                  style={[styles.lockedCard, { borderColor: mainColor + '30', backgroundColor: mainBg }]}
-                  activeOpacity={partnerState === 'none' ? 0.85 : 1}
-                  onPress={() => {
-                    if (partnerState === 'none') sendRequest();
-                  }}
-                >
-                  <Text style={styles.lockedEmoji}>🔒</Text>
-                  <Text style={[styles.lockedCount, { color: mainColor }]}>
-                    {sortiesPassees.length} sortie{sortiesPassees.length > 1 ? 's' : ''} passée{sortiesPassees.length > 1 ? 's' : ''}
-                  </Text>
-                  <Text style={styles.lockedHint}>
-                    {partnerState === 'sent'
-                      ? 'Demande envoyée · visible une fois partenaires'
-                      : partnerState === 'received'
-                      ? 'Accepte la demande pour voir son historique'
-                      : `Deviens partenaire de ${profile?.prenom} pour voir son historique`}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          )}
-
-          {/* ─── Modération ───────────────────────────────────────────── */}
-          {!isOwnProfile && (
-            <View style={styles.section}>
-              <TouchableOpacity style={styles.blockBtn} onPress={handleToggleBlock}>
-                <Text style={styles.blockText}>
-                  {isBlocked ? '✅ Débloquer cet utilisateur' : '🚫 Bloquer cet utilisateur'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-        </ScrollView>
+  const info = (icone: NomIcone, titre: string, detail?: string | null) => (
+    <View key={titre} style={styles.info} accessible>
+      <View style={styles.infoIcone}><Icone nom={icone} taille={25} /></View>
+      <View style={styles.infoTexte}>
+        <Texte variante="nom">{titre}</Texte>
+        {detail && <Texte variante="detail" couleur="texteDoux">{detail}</Texte>}
       </View>
-    </SwipeBack>
+    </View>
+  );
+
+  return (
+    <View style={styles.page}>
+      {!ecrire && !ouverte && <BarreEtat surFondClair={defile ? !c.sombre : !!photo.hautClair && (photoAffichee || !c.sombre)} />}
+      <SwipeBack onSwipeBack={onBack}>
+        <View style={styles.page}>
+          <ScrollView
+            contentContainerStyle={{ paddingBottom: (cestMoi ? 24 : 110) + bas }} bounces={false} scrollEventThrottle={32}
+            onScroll={e => {
+              const passe = e.nativeEvent.contentOffset.y > HAUTEUR_PHOTO - 52;
+              if (passe !== defile) setDefile(passe);
+            }}
+          >
+            <EnteteProfil profil={profil} onPhotoAffichee={setPhotoAffichee} />
+
+            <View style={styles.infos}>
+              {pratique(profil, passees).map(x => info(infosSport(x.sport).icone, x.titre, x.detail))}
+              {ensemble.length > 0 && info(
+                'handshake', ensemble.length > 1 ? `${ensemble.length} sorties ensemble` : 'Une sortie ensemble',
+                `${ensemble.length > 1 ? 'La dernière : ' : ''}${titreSortie(ensemble[0])}, le ${jourMois(ensemble[0].debut)}`,
+              )}
+              {info(
+                'calendar-check', passees.length === 0 ? 'Nouveau profil' : `${passees.length} sortie${passees.length > 1 ? 's' : ''} avec Makker`,
+                profil.created_at ? `Membre depuis ${moisAnnee(profil.created_at)}` : null,
+              )}
+            </View>
+
+            {aVenir.length > 0 && !bloque && (
+              <>
+                <Texte variante="sousTitre" accessibilityRole="header" style={styles.titre}>{cestMoi ? 'Mes prochaines sorties' : 'Ses prochaines sorties'}</Texte>
+                {aVenir.slice(0, 5).map(s => <LigneSortie key={s.id} avecJour sortie={s} moi={moi} onOuvrir={() => setOuverte(s)} />)}
+              </>
+            )}
+
+            <View style={[styles.actions, { top: haut + 6 }]} pointerEvents="box-none">
+              <BoutonRond icone="arrow-left" libelle="Retour" surPhoto onPress={onBack} />
+              {!cestMoi && <BoutonRond icone="dots-three" libelle="Plus d’options" surPhoto onPress={menu} />}
+            </View>
+          </ScrollView>
+
+          {defile && (
+            <View style={[styles.barreHaut, { paddingTop: haut }]}>
+              <Pressable style={styles.barreBouton} onPress={onBack} accessibilityRole="button" accessibilityLabel="Retour">
+                <Icone nom="arrow-left" taille={24} poids="gras" />
+              </Pressable>
+              <Texte variante="nom" numberOfLines={1} style={styles.barreTitre}>{prenom}</Texte>
+              {cestMoi ? <View style={styles.barreBouton} /> : (
+                <Pressable style={styles.barreBouton} onPress={menu} accessibilityRole="button" accessibilityLabel="Plus d’options">
+                  <Icone nom="dots-three" taille={26} poids="gras" />
+                </Pressable>
+              )}
+            </View>
+          )}
+
+          {!cestMoi && (
+            <View style={[styles.pied, { paddingBottom: Math.max(bas, 16) }]}>
+              {bloque
+                ? <Bouton titre={`Débloquer ${prenom}`} genre="discret" onPress={lever} />
+                : <Bouton titre="Envoyer un message" icone="chat-circle" onPress={() => setEcrire(true)} />}
+            </View>
+          )}
+        </View>
+      </SwipeBack>
+
+      {ouverte && (
+        <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+          <RideDetailScreen sortie={ouverte} onBack={() => { setOuverte(null); charger(); }} />
+        </View>
+      )}
+      {ecrire && (
+        <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+          <DirectChatScreen partner={profil} depuisProfil onBack={() => setEcrire(false)} />
+        </View>
+      )}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F4F3FF', paddingTop: 56 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 12 },
-  backBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#EEEDFE', alignItems: 'center', justifyContent: 'center' },
-  backArrow: { fontSize: 18, color: '#5B52F0' },
-  headerTitle: { fontSize: 16, fontWeight: '700', color: '#1a1a2e' },
-  loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  loadingText: { fontSize: 15, color: '#8888bb' },
-
-  // ─── Carte profil ──────────────────────────────────────────────────────────
-  profileCard: {
-    backgroundColor: '#fff', marginHorizontal: 16, borderRadius: 18,
-    borderWidth: 1, marginBottom: 14, overflow: 'hidden',
-    shadowColor: '#5B52F0', shadowOpacity: 0.08, shadowOffset: { width: 0, height: 4 }, shadowRadius: 12, elevation: 4,
-  },
-  profileCardAccent: { height: 4, width: '100%' },
-  profileCardInner: { padding: 20, alignItems: 'center' },
-  avatarWrap: { width: 80, height: 80, borderRadius: 24, borderWidth: 3, alignItems: 'center', justifyContent: 'center', marginBottom: 12, overflow: 'hidden' },
-  avatarImg: { width: 80, height: 80, borderRadius: 24 },
-  avatarText: { fontSize: 28, fontWeight: '800' },
-  profileName: { fontSize: 20, fontWeight: '800', color: '#1a1a2e', marginBottom: 4 },
-  locationText: { fontSize: 13, color: '#8888bb', marginBottom: 12 },
-  badgesRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginBottom: 16 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20, borderWidth: 1 },
-  badgeEmoji: { fontSize: 13 },
-  badgeText: { fontSize: 12, fontWeight: '700' },
-  statsRow: { flexDirection: 'row', alignItems: 'center', width: '100%', justifyContent: 'center', gap: 20 },
-  statItem: { alignItems: 'center', gap: 2 },
-  statVal: { fontSize: 18, fontWeight: '800' },
-  statLabel: { fontSize: 11, color: '#8888bb' },
-  statDivider: { width: 1, height: 30 },
-
-  // ─── Bouton partenaire ──────────────────────────────────────────────────────
-  partnerBtnWrap: { width: '100%', marginTop: 16 },
-  partnerBtn: { borderRadius: 12, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
-  partnerBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  partnerBtnOutline: { borderRadius: 12, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, backgroundColor: '#fff' },
-  partnerBtnOutlineText: { fontSize: 14, fontWeight: '700' },
-  partnerReceivedRow: { flexDirection: 'row', gap: 8 },
-  partnerDeclineBtn: { borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#E8E6FF', backgroundColor: '#fff' },
-  partnerDeclineText: { fontSize: 14, fontWeight: '600', color: '#8888bb' },
-  partnerRow: { flexDirection: 'row', gap: 8 },
-  partnerMsgBtn: { borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
-  partnerMsgBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  lockedCard: { borderRadius: 14, borderWidth: 1.5, padding: 20, alignItems: 'center', gap: 6 },
-  lockedEmoji: { fontSize: 28, marginBottom: 2 },
-  lockedCount: { fontSize: 16, fontWeight: '800' },
-  lockedHint: { fontSize: 12, color: '#8888bb', textAlign: 'center', paddingHorizontal: 10 },
-
-  // ─── Sections ──────────────────────────────────────────────────────────────
-  section: { paddingHorizontal: 16, marginBottom: 12 },
-  sectionTitle: { fontSize: 13, fontWeight: '700', color: '#1a1a2e', marginBottom: 8 },
-  infoCard: { backgroundColor: '#fff', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#E8E6FF' },
-  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  infoIconWrap: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  infoMain: { fontSize: 14, fontWeight: '700' },
-  infoSub: { fontSize: 12, color: '#8888bb', marginTop: 2 },
-  emptyText: { fontSize: 13, color: '#8888bb', textAlign: 'center' },
-
-  // ─── Ride items ────────────────────────────────────────────────────────────
-  rideItem: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#fff', borderRadius: 14, borderWidth: 1,
-    marginBottom: 8, overflow: 'hidden',
-    shadowColor: '#5B52F0', shadowOpacity: 0.04, shadowOffset: { width: 0, height: 2 }, shadowRadius: 6, elevation: 2,
-  },
-  rideAccent: { width: 4, alignSelf: 'stretch' },
-  rideIcon: { width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginLeft: 10, marginVertical: 12 },
-  rideName: { fontSize: 13, fontWeight: '700', color: '#1a1a2e', paddingLeft: 10, paddingRight: 10, paddingTop: 12, marginBottom: 2 },
-  rideDate: { fontSize: 11, color: '#8888bb', paddingLeft: 10 },
-  rideStatsRow: { flexDirection: 'row', gap: 10, paddingLeft: 10, paddingBottom: 12, paddingTop: 4 },
-  rideStat: { fontSize: 12, fontWeight: '600' },
-
-  // ─── Modération ────────────────────────────────────────────────────────────
-  blockBtn: { backgroundColor: '#fff', borderRadius: 12, padding: 14, alignItems: 'center', borderWidth: 1.5, borderColor: '#ffdddd' },
-  blockText: { color: '#e05c3a', fontSize: 14, fontWeight: '600' },
-});
+const useStyles = creerStyles(c => StyleSheet.create({
+  page: { flex: 1, backgroundColor: c.fond },
+  attente: { flex: 1, justifyContent: 'center', paddingHorizontal: MARGE, gap: 12 },
+  actions: { position: 'absolute', left: MARGE, right: MARGE, flexDirection: 'row', justifyContent: 'space-between' },
+  infos: { paddingHorizontal: MARGE, paddingTop: 26, gap: 18 },
+  info: { flexDirection: 'row', alignItems: 'center', gap: 15 },
+  infoIcone: { width: 50, height: 50, borderRadius: RAYONS.vignette, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
+  infoTexte: { flex: 1, gap: 2 },
+  titre: { paddingHorizontal: MARGE, marginTop: 32, marginBottom: 6 },
+  barreHaut: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, backgroundColor: c.fond, borderBottomWidth: 1, borderBottomColor: c.filet },
+  barreBouton: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
+  barreTitre: { flex: 1, textAlign: 'center' },
+  pied: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: c.fond, borderTopWidth: 1, borderTopColor: c.filet, paddingHorizontal: MARGE, paddingTop: 12 },
+}));

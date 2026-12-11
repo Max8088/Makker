@@ -7,8 +7,8 @@ _Dernière mise à jour : 10/12/2026_
 
 ## État des lieux (10/12/2026)
 
-- Le code écrit en local fin août (partenaires, messages privés, notifications) n'était pas
-  sur GitHub. Il est sauvegardé dans la PR `claude/sauvegarde-locale`.
+- Le code écrit en local fin août (partenaires, messages privés, notifications) est maintenant
+  dans `main`.
 - Les tables de ces écrans existent déjà en base. Le build iOS 1.0.1 du 26/08 a été fait depuis
   la copie locale : il contient peut-être déjà ces écrans (à vérifier sur l'iPhone).
 - Base : 12 tables (`profiles`, `sorties`, `participations`, `messages`, `direct_messages`,
@@ -21,8 +21,8 @@ _Dernière mise à jour : 10/12/2026_
   notification). Testée sur iPhone par Maxime le 10/12/2026 (TestFlight 1.1.0, build 8).
 - La page `get-app/` du QR code des flyers est en ligne depuis le 10/12/2026.
 - Le ping anti-pause de la base est désactivé par GitHub depuis fin octobre (inactivité).
-- Expo : le projet passe du SDK 54 au SDK 58 dans la PR `claude/expo-sdk-58`, testée sur
-  iPhone par Maxime (TestFlight 1.1.0, build 8), pas encore publiée sur l'App Store. L'app demande désormais iOS 16.4 au minimum.
+- Expo : le projet est en SDK 58 (`main`). La version 1.1.0 (build 8) est testée sur iPhone et
+  dans TestFlight, pas encore publiée sur l'App Store. L'app demande désormais iOS 16.4 au minimum.
 - EAS Update est à moitié préparé dans le code local (`expo-updates`, canaux), jamais livré.
 
 ## Urgent (hors priorités)
@@ -31,6 +31,7 @@ _Dernière mise à jour : 10/12/2026_
 |---|---|
 | ~~Mettre en ligne la page `get-app/`~~ (fait le 10/12/2026) ; scanner un flyer pour vérifier | ~~petit~~ |
 | Réactiver le ping anti-pause de la base | petit |
+| **Avant d'annoncer l'app** : supprimer les sorties de test à venir (9, jusqu'au 30/12/2026). Maxime s'en occupe | petit |
 
 ## 1. Sécurité des données
 
@@ -48,23 +49,33 @@ _Dernière mise à jour : 10/12/2026_
 
 | Tâche | Taille |
 |---|---|
-| Relire et merger la PR de sauvegarde du code local | petit |
+| ~~Relire et merger la PR de sauvegarde du code local~~ (fait le 10/12/2026, avec les PR sécurité et Expo 58) | ~~petit~~ |
 | ~~Versionner le schéma actuel de la base dans `supabase/migrations/`~~ (fait) | ~~moyen~~ |
 | Ajouter les clés étrangères manquantes (supprimer une sortie laisse ses messages en base) | petit |
 | ~~Exclure `supabase/functions/` de la vérification TypeScript de l'app~~ (fait) | ~~petit~~ |
 | ~~Monter Expo du SDK 54 au SDK 58, un SDK à la fois~~ (fait et testé sur iPhone le 10/12/2026) | ~~gros~~ |
-| Sortir le projet de OneDrive : les outils d'Expo 58 n'y compilent plus sur le PC | petit |
-| Build de développement pour l'iPhone de Maxime | moyen |
+| ~~Sortir le projet de OneDrive~~ (fait : le projet est dans `C:\Users\maxim\Projets\makker`) | ~~petit~~ |
+| ~~Build de développement pour l'iPhone de Maxime~~ (fait le 10/12/2026) | ~~moyen~~ |
 
 ## 3. Refonte de l'identité visuelle
 
 | Tâche | Taille |
 |---|---|
-| Valider la direction (couleurs de la charte vs code, maquette d'un écran) | petit |
-| Fichier de thème unique (couleurs, typo, espacements, rayons) | moyen |
-| Charger Space Grotesk et Inter | petit |
-| Jeu d'icônes cohérent et suppression des emojis (environ 190 lignes) | gros |
-| Appliquer le thème écran par écran | gros |
+| ~~Choisir la direction de design~~ (Maxime : direction 3 « L'affiche », version hybride, le 10/12/2026) | ~~petit~~ |
+| ~~Valider les six planches de la direction 3~~ (validées le 10/12/2026) | ~~petit~~ |
+| ~~Étape 1. Système : thème, polices, icônes, barre d'onglets~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
+| ~~Étape 2. Sorties et fiche, avec les états et l'écran vide~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
+| ~~Espace de stockage `banque-photos`~~ (créé et rempli par Maxime le 11/12/2026, 16 photos) | ~~petit~~ |
+| ~~Étape 3. Créer en 3 étapes, écran « Voici ton affiche », QR code, WhatsApp~~ (testée par Maxime le 10/12/2026) | ~~gros~~ |
+| Étape 3 bis. Partage de l'affiche en story Instagram (demande un nouveau build), « Changer la photo » (demande une colonne en base), page web par sortie | moyen |
+| ~~Étape 4. Messages~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
+| ~~Étape 5. Profil : le mien, celui des autres, réglages, notifications~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
+| ~~Étape 5 bis. Messages privés sans système de partenaires : migration `20261210000500_messages_prives.sql`~~ (appliquée par Maxime le 10/12/2026) | ~~petit~~ |
+| Étape 5 ter. Fiabilité : l'organisateur confirme qui était là après la sortie (rien ne s'affiche avant) | moyen |
+| ~~Étape 6. Carte : nouvel écran~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
+| Étape 6 bis. Plan Google Maps aux couleurs de Makker : style prêt, il manque la clé Google de Maxime, puis un nouveau build | petit |
+| Connexion, inscription et administration : encore à l'ancien style, avec des emojis (maquette à proposer) | moyen |
+| Plus tard : le tracé du parcours (GPX) sur la carte et la fiche | gros |
 
 ## 4. Lancement Android
 
@@ -88,12 +99,33 @@ _Dernière mise à jour : 10/12/2026_
 
 | Tâche | Taille |
 |---|---|
-| Livrer partenaires, messages privés et notifications (déjà codés, à tester puis builder) | moyen |
-| Carte : appliquer les filtres et masquer les sorties passées (aujourd'hui sans effet) | petit |
-| Messages privés en temps réel : ajouter `direct_messages` à la publication Realtime | petit |
+| Notification quand on reçoit un message privé (migration `20261210000600_notification_messages_prives.sql` appliquée par Maxime le 10/12/2026, PR à valider) | moyen |
 
 ## Décisions
 
+- 10/12/2026 : les sorties de test restent en base pendant la refonte, pour vérifier les écrans.
+  Maxime les retire quand les premiers utilisateurs arrivent.
+- 10/12/2026 : refonte dans l'ordre système, Sorties et fiche, Créer, Messages, Profil, Carte.
+  Les PR vont dans `claude/refonte-design`, pas dans `main` : `main` reste publiable à tout
+  moment. Une seule PR finale ira de `claude/refonte-design` vers `main`.
+- 10/12/2026 : pas de système d'amis en V1. Le profil public propose « Envoyer un message ».
+  La fiabilité ne s'affiche qu'à partir de 3 sorties et si elle atteint 80 %.
+- 10/12/2026 : l'affiche partagée montre le niveau et un lien court ou un QR code vers la sortie.
+- 11/12/2026 : toutes les étapes de la refonte sont réunies dans `claude/refonte-design`. La PR finale vers
+  `main` attend l'accord de Maxime. Prochaine publication sur l'App Store : la refonte, en 1.2.0 (la 1.1.0 reste
+  sur TestFlight).
+- 10/12/2026 : blocage au démarrage corrigé dans la 1.1.0 (build 9), envoyée sur TestFlight.
+- 10/12/2026 : la carte ne demande la position que si on touche « Autour de moi ».
+- 10/12/2026 : on peut écrire en privé à quelqu'un avec qui on a une sortie en commun, à
+  l'organisateur d'une sortie à venir ou à quelqu'un qui nous a déjà écrit, sauf blocage.
+- 10/12/2026 : le profil public ne montre que le prénom, la ville et les sorties à venir. Les lieux
+  de départ habituels ne sont pas affichés, pour qu'on ne devine pas où la personne habite.
+- 10/12/2026 : la carte passera à Google Maps (Maxime crée le compte Google Cloud lui-même).
+- 10/12/2026 : noir et blanc. Les photos de la banque sont traitées une fois, à l'avance. Pour
+  les photos importées, React Native 0.88 sait le faire en direct sur iPhone (`filter`).
+- 10/12/2026 : l'organisateur compte dans les places (« 4 sur 8 » comprend l'organisateur).
+- 10/12/2026 : direction de design choisie, la 3 « L'affiche » en version hybride : fond navy,
+  photos en noir et blanc, violet en bandeau, une seule couleur pour tous les sports.
 - 10/12/2026 : l'écran de lancement affiche le logo Makker sur fond clair, à la place de la
   grille d'exemple d'Expo (choix de Claude, à confirmer par Maxime pendant le test).
 - 10/12/2026 : quatre flyers validés par Maxime, un par public (vélo, Lyon, dimanche, running).

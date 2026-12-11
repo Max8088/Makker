@@ -1,342 +1,271 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native';
-import MapView, { Marker, Circle } from 'react-native-maps';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import type MapView from 'react-native-maps';
 import * as Location from 'expo-location';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import BarreEtat from '../components/BarreEtat';
+import { usePlaceBarre } from '../components/BarreOnglets';
+import Carte from '../components/Carte';
+import CarteSortie, { HAUTEUR_CARTE } from '../components/CarteSortie';
+import Epingle, { MaPosition } from '../components/Epingle';
+import Bouton from '../components/ui/Bouton';
+import Icone from '../components/ui/Icone';
+import Texte from '../components/ui/Texte';
+import { LYON, PERIODES, dansPeriode, periodeUtile, placer, zoneSerree, type Periode, type Point, type Zone } from '../lib/carte';
+import { visiblePour } from '../lib/filtres';
+import { LISTE_SPORTS, SPORTS, avecDelai, chargerSorties, titreSortie, type Sortie, type SortieAffichee } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
-import FiltersSheet, { Filters, defaultFilters } from './FiltersSheet';
+import { MARGE, RAYONS, TOUCHE, creerStyles, useCouleurs } from '../theme';
 import RideDetailScreen from './RideDetailScreen';
 
-const SPORTS_FILTERS = [
-  { id: 'all', label: 'Tous' },
-  { id: 'route', label: 'Route' },
-  { id: 'vtt', label: 'VTT' },
-  { id: 'trail', label: 'Trail' },
-  { id: 'running', label: 'Running' },
-];
+const ECART = 12;
 
-const SPORT_COLORS: { [key: string]: string } = {
-  route: '#4F46E5', vtt: '#F59F00', trail: '#2D6A4F', running: '#610230',
-};
-const SPORT_BG: { [key: string]: string } = {
-  route: '#EEF2FF', vtt: '#FFFBEB', trail: '#F0FDF4', running: '#F9F0F4',
-};
-const SPORT_EMOJIS: { [key: string]: string } = {
-  route: '🚴', vtt: '🚵', trail: '🏔️', running: '🏃',
-};
-const SPORT_LABELS: { [key: string]: string } = {
-  route: 'Cyclisme Route', vtt: 'VTT', trail: 'Trail', running: 'Running',
-};
-
-const isVelo = (sport: string) => sport === 'route' || sport === 'vtt';
-
-const capitalize = (str: string) =>
-  str ? str.charAt(0).toUpperCase() + str.slice(1) : str;
-
-const parseDate = (dateStr: string): Date => {
-  if (!dateStr) return new Date();
-  const slashParts = dateStr.split('/');
-  if (slashParts.length === 3) {
-    return new Date(`${slashParts[2]}-${slashParts[1].padStart(2, '0')}-${slashParts[0].padStart(2, '0')}`);
-  }
-  return new Date(dateStr);
-};
-
-const isSameDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() &&
-  a.getMonth() === b.getMonth() &&
-  a.getDate() === b.getDate();
-
-type Sortie = {
-  id: string; titre: string; sport: string; distance: string;
-  elevation: string; allure: string; lieu: string; lieu_rencontre: string;
-  date_sortie: string; heure: string; participants_max: number;
-  latitude: number; longitude: number;
-  niveau: string; description: string; createur_id: string;
-};
-
-type UserLocation = { latitude: number; longitude: number; };
-
+/** Les sorties sur le plan. On fait glisser une affiche, l'épingle suit. On la touche, la sortie s'ouvre. */
 export default function MapScreen() {
-  const [activeFilter, setActiveFilter] = useState('all');
-  const [sorties, setSorties] = useState<Sortie[]>([]);
-  const [selectedRide, setSelectedRide] = useState<Sortie | null>(null);
-  const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
-  const [showFilters, setShowFilters] = useState(false);
-  const [filters, setFilters] = useState<Filters>(defaultFilters);
-  const [showDetail, setShowDetail] = useState(false);
-  const mapRef = useRef<MapView>(null);
+  const c = useCouleurs();
+  const styles = useStyles();
+  const navigation = useNavigation<any>();
+  const { width: largeur } = useWindowDimensions();
+  const haut = useSafeAreaInsets().top;
+  const placeBarre = usePlaceBarre();
+  const largeurCarte = largeur - MARGE * 2 - 48;
+  const pas = largeurCarte + ECART;
 
-  useEffect(() => { fetchSorties(); }, []);
+  const plan = useRef<MapView>(null);
+  const liste = useRef<FlatList<SortieAffichee>>(null);
+  const zone = useRef<Zone>(LYON);
 
-  useFocusEffect(
-    React.useCallback(() => {
-      getUserLocation();
-      fetchSorties();
-    }, [])
-  );
+  const [sorties, setSorties] = useState<SortieAffichee[]>([]);
+  const [statut, setStatut] = useState<'chargement' | 'pret' | 'erreur'>('chargement');
+  const [moi, setMoi] = useState<string | null>(null);
+  const [genre, setGenre] = useState('non_precise');
+  /** Vide tant que la personne n'a rien choisi : on montre alors la première période où il y a des sorties. */
+  const [choixPeriode, setChoixPeriode] = useState<Periode | null>(null);
+  const [sport, setSport] = useState('all');
+  const [choisie, setChoisie] = useState<string | null>(null);
+  const [planPret, setPlanPret] = useState(false);
+  const [position, setPosition] = useState<Point | null>(null);
+  const [cherchePosition, setCherchePosition] = useState(false);
+  const [ouverte, setOuverte] = useState<Sortie | null>(null);
 
-  const getUserLocation = async () => {
+  const monte = useRef(true);
+  useEffect(() => {
+    monte.current = true;
+    return () => { monte.current = false; };
+  }, []);
+
+  const charger = useCallback(async () => {
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission refusée', 'Active la localisation pour voir les sorties près de toi.');
+      const { data: { session } } = await avecDelai(supabase.auth.getSession());
+      const id = session?.user?.id;
+      const [toutes, profil] = await avecDelai(Promise.all([
+        chargerSorties(),
+        id ? supabase.from('profiles').select('genre').eq('id', id).single() : null,
+      ]));
+      if (!monte.current) return;
+      setMoi(id ?? null);
+      if (profil?.data?.genre) setGenre(profil.data.genre);
+      setSorties(toutes);
+      setStatut('pret');
+    } catch (e) {
+      console.error('Erreur chargement de la carte:', e);
+      if (monte.current) setStatut(s => (s === 'pret' ? s : 'erreur'));
+    }
+  }, []);
+
+  /** Montre ma position si je l'ai déjà autorisée. Sans ça, on ne demande rien tant que je ne touche pas « Autour de moi ». */
+  const voirPosition = useCallback(async () => {
+    try {
+      if (!(await Location.getForegroundPermissionsAsync()).granted) return;
+      const p = await Location.getLastKnownPositionAsync();
+      if (p && monte.current) setPosition({ latitude: p.coords.latitude, longitude: p.coords.longitude });
+    } catch (e) {
+      console.error('Erreur position:', e);
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => { charger(); voirPosition(); }, [charger, voirPosition]));
+
+  const situees = useMemo(() => sorties.filter(s => s.latitude && s.longitude && visiblePour(s, genre)), [sorties, genre]);
+  const periode = choixPeriode ?? periodeUtile(situees);
+  const visibles = useMemo(
+    () => situees.filter(s => dansPeriode(s.debut, periode) && (sport === 'all' || s.sport === sport)),
+    [situees, periode, sport],
+  );
+  const points = useMemo(() => placer(visibles), [visibles]);
+  const suite = visibles.map(s => s.id).join();
+
+  // Nouvelle liste : on cadre le plan sur toutes ses épingles, et on repart de la première affiche.
+  useEffect(() => {
+    if (!planPret || visibles.length === 0) return;
+    liste.current?.scrollToOffset({ offset: 0, animated: false });
+    setChoisie(visibles[0].id);
+    const tous = [...points.values()];
+    const serres = zoneSerree(tous);
+    if (serres) {
+      // Des départs tout proches (ou un seul) : on ne zoome pas jusqu'au trottoir.
+      plan.current?.animateToRegion({ ...serres, latitude: serres.latitude - 0.008, latitudeDelta: 0.07, longitudeDelta: 0.07 }, 500);
+    } else {
+      plan.current?.fitToCoordinates(tous, { edgePadding: { top: haut + 160, right: 60, bottom: placeBarre + HAUTEUR_CARTE + 80, left: 60 }, animated: true });
+    }
+    // `suite` change seulement quand la liste des sorties change vraiment.
+  }, [suite, planPret]);
+
+  /** Choisit une sortie et amène son épingle dans la partie visible du plan. */
+  const choisir = (s: SortieAffichee) => {
+    if (s.id === choisie) return;
+    setChoisie(s.id);
+    const p = points.get(s.id);
+    if (!p) return;
+    const z = zone.current;
+    const delta = Math.min(z.latitudeDelta, 0.2);
+    plan.current?.animateToRegion({
+      // Les affiches cachent le bas du plan : on vise un peu sous l'épingle.
+      latitude: p.latitude - delta * 0.1, longitude: p.longitude,
+      latitudeDelta: delta, longitudeDelta: Math.min(z.longitudeDelta, 0.2),
+    }, 400);
+  };
+
+  const toucherEpingle = (s: SortieAffichee, i: number) => {
+    choisir(s);
+    liste.current?.scrollToOffset({ offset: i * pas, animated: true });
+  };
+
+  const autourDeMoi = async () => {
+    if (cherchePosition) return;
+    setCherchePosition(true);
+    try {
+      const droit = await Location.requestForegroundPermissionsAsync();
+      if (!droit.granted) {
+        Alert.alert('Où es-tu ?', 'Pour voir les sorties autour de toi, autorise la position dans les réglages de l’iPhone.', [
+          { text: 'Plus tard', style: 'cancel' },
+          { text: 'Ouvrir les réglages', onPress: () => { Linking.openSettings().catch(() => {}); } },
+        ]);
         return;
       }
-      const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const coords = { latitude: location.coords.latitude, longitude: location.coords.longitude };
-      setUserLocation(coords);
-      mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.15, longitudeDelta: 0.15 }, 800);
+      const { coords } = await avecDelai(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 10000);
+      if (!monte.current) return;
+      const p = { latitude: coords.latitude, longitude: coords.longitude };
+      setPosition(p);
+      plan.current?.animateToRegion({ ...p, latitudeDelta: 0.08, longitudeDelta: 0.08 }, 600);
     } catch (e) {
-      console.error('Erreur getUserLocation:', e);
+      console.error('Erreur position:', e);
+      Alert.alert('Position introuvable', 'Réessaie dans un instant, si possible à l’extérieur.');
+    } finally {
+      if (monte.current) setCherchePosition(false);
     }
   };
 
-  const fetchSorties = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('sorties').select('*')
-        .not('latitude', 'is', null).not('longitude', 'is', null);
-      if (!error) setSorties(data || []);
-    } catch (e) {
-      console.error('Erreur fetchSorties:', e);
-    }
-  };
-
-  const handleRejoindre = async (sortieId: string) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { error } = await supabase.from('participations').insert({ sortie_id: sortieId, user_id: user.id });
-    if (error) { Alert.alert('Erreur', 'Tu as peut-être déjà rejoint cette sortie.'); }
-    else { Alert.alert('Super ! 🎉', 'Tu as rejoint la sortie !'); setSelectedRide(null); }
-  };
-
-  const centerOnUser = () => {
-    if (userLocation) {
-      mapRef.current?.animateToRegion({ ...userLocation, latitudeDelta: 0.1, longitudeDelta: 0.1 }, 600);
-    } else { getUserLocation(); }
-  };
-
-  const activeFiltersCount = [
-    filters.sport !== 'all', filters.niveau !== 'all',
-    filters.date !== 'all', filters.creneau !== 'all',
-    filters.distanceMax < 200, filters.deniveleMax < 3000,
-    filters.placesDisponibles,
-  ].filter(Boolean).length;
-
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-
-  const filtered = sorties.filter(ride => {
-    // Filtre sorties passées
-    const dateRide = parseDate(ride.date_sortie); dateRide.setHours(0, 0, 0, 0);
-    if (dateRide < today) return false;
-
-    if (activeFilter !== 'all' && ride.sport !== activeFilter) return false;
-    if (filters.sport !== 'all' && ride.sport !== filters.sport) return false;
-    if (filters.niveau !== 'all' && ride.niveau !== filters.niveau) return false;
-    if (filters.distanceMax < 200 && parseFloat(ride.distance) > filters.distanceMax) return false;
-    if (filters.deniveleMax < 3000 && parseFloat(ride.elevation) > filters.deniveleMax) return false;
-
-    if (filters.creneau !== 'all') {
-      const heure = parseInt(ride.heure?.split(':')[0] || '0');
-      const dateRideCreneau = parseDate(ride.date_sortie);
-      const jour = dateRideCreneau.getDay();
-      const estWeekend = jour === 0 || jour === 6;
-      if (filters.creneau === 'matin' && (heure < 6 || heure >= 12)) return false;
-      if (filters.creneau === 'aprem' && (heure < 12 || heure >= 18)) return false;
-      if (filters.creneau === 'soir' && (heure < 18 || heure >= 23)) return false;
-      if (filters.creneau === 'weekend' && !estWeekend) return false;
-    }
-
-    if (filters.date !== 'all') {
-      const dr = parseDate(ride.date_sortie); dr.setHours(0, 0, 0, 0);
-      const jour = dr.getDay();
-      if (filters.date === 'today' && !isSameDay(dr, today)) return false;
-      if (filters.date === 'week') {
-        const endOfWeek = new Date(today); endOfWeek.setDate(today.getDate() + 7); endOfWeek.setHours(23, 59, 59, 999);
-        if (dr < today || dr > endOfWeek) return false;
-      }
-      if (filters.date === 'weekend') {
-        const daysUntilWeekend = new Date(today); daysUntilWeekend.setDate(today.getDate() + 14);
-        if (jour !== 0 && jour !== 6) return false;
-        if (dr < today || dr > daysUntilWeekend) return false;
-      }
-    }
-    return true;
-  });
-
-  if (showDetail && selectedRide) return (
-    <RideDetailScreen
-      sortie={selectedRide as any}
-      onBack={() => { setShowDetail(false); setSelectedRide(null); }}
-    />
+  const bulle = (titre: string, texte: string, bouton: React.ReactNode) => (
+    <View style={styles.bulle}>
+      <Texte variante="sousTitre">{titre}</Texte>
+      <Texte variante="detail" couleur="texteDoux">{texte}</Texte>
+      {bouton}
+    </View>
   );
 
+  const vide = () => {
+    if (statut === 'chargement') return null;
+    if (statut === 'erreur') {
+      return bulle('Impossible de charger les sorties', 'Vérifie ta connexion, puis réessaie.',
+        <Bouton compact titre="Réessayer" icone="arrow-clockwise" onPress={() => { setStatut('chargement'); charger(); }} />);
+    }
+    const ailleurs = situees.length > 0;
+    return bulle(
+      ailleurs ? 'Rien ici pour l’instant' : 'Aucune sortie pour l’instant',
+      ailleurs ? 'Change de jour ou de sport, ou lance la sortie qui te manque.' : 'Choisis un jour et un lieu : les autres te rejoindront.',
+      <View style={styles.boutons}>
+        {ailleurs && <Bouton compact genre="discret" titre="Tout voir" onPress={() => { setChoixPeriode('toutes'); setSport('all'); }} />}
+        <Bouton compact titre="Créer une sortie" onPress={() => navigation.navigate('Create')} style={{ flex: 1 }} />
+      </View>,
+    );
+  };
+
   return (
-    <View style={styles.container}>
-      <MapView
-        ref={mapRef}
-        style={styles.map}
-        initialRegion={{ latitude: 45.7490, longitude: 4.8350, latitudeDelta: 0.15, longitudeDelta: 0.15 }}
-        onPress={() => setSelectedRide(null)}
-        showsUserLocation={false}
+    <View style={styles.page}>
+      {!ouverte && <BarreEtat surFondClair={!c.sombre} />}
+      <Carte
+        ref={plan} style={StyleSheet.absoluteFill} initialRegion={LYON}
+        onMapReady={() => setPlanPret(true)} onRegionChangeComplete={z => { zone.current = z; }}
       >
-        {userLocation && (
-          <>
-            <Circle center={userLocation} radius={300} fillColor="rgba(91,82,240,0.15)" strokeColor="rgba(91,82,240,0.3)" strokeWidth={1} />
-            <Marker coordinate={userLocation} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
-              <View style={styles.userDot}><View style={styles.userDotInner} /></View>
-            </Marker>
-          </>
-        )}
-
-        {filtered.map(ride => (
-          <Marker
-            key={ride.id}
-            coordinate={{ latitude: ride.latitude, longitude: ride.longitude }}
-            onPress={(e) => { e.stopPropagation(); setSelectedRide(ride); }}
-            tracksViewChanges={false}
-            tappable={true}
-          >
-            <View style={[styles.marker, { backgroundColor: SPORT_COLORS[ride.sport] }]} pointerEvents="none">
-              <Text style={styles.markerEmoji}>{SPORT_EMOJIS[ride.sport]}</Text>
-            </View>
-          </Marker>
+        {position && <MaPosition point={position} />}
+        {visibles.map((s, i) => (
+          <Epingle
+            key={s.id} point={points.get(s.id)!} sport={s.sport} choisie={s.id === choisie} titre={titreSortie(s)}
+            onPress={() => toucherEpingle(s, i)}
+          />
         ))}
-      </MapView>
+      </Carte>
 
-      {/* Chips filtre sport */}
-      <View style={styles.filtersContainer}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-          {SPORTS_FILTERS.map(s => {
-            const isActive = activeFilter === s.id;
-            const color = s.id !== 'all' ? SPORT_COLORS[s.id] : '#5B52F0';
+      <View style={[styles.haut, { top: haut + 6 }]} pointerEvents="box-none">
+        <View style={styles.periodes}>
+          {PERIODES.map(p => {
+            const actif = p.id === periode;
             return (
-              <TouchableOpacity
-                key={s.id}
-                style={[styles.chip, isActive && { backgroundColor: color, borderColor: color }]}
-                onPress={() => setActiveFilter(s.id)}
-              >
-                <Text style={[styles.chipText, isActive && styles.chipTextActive]}>{s.label}</Text>
-              </TouchableOpacity>
+              <Pressable key={p.id} style={[styles.periode, actif && styles.actif]} onPress={() => setChoixPeriode(p.id)} accessibilityRole="button" accessibilityState={{ selected: actif }}>
+                <Texte variante="detailFort" maxFontSizeMultiplier={1.1} style={{ color: actif ? c.surSelection : c.texte }}>{p.nom}</Texte>
+              </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
+        <View style={styles.sports}>
+          {['all', ...LISTE_SPORTS].map(s => {
+            const actif = s === sport;
+            const infos = s === 'all' ? null : SPORTS[s as keyof typeof SPORTS];
+            return (
+              <Pressable key={s} style={[styles.sport, actif && styles.actif]} onPress={() => setSport(s)} accessibilityRole="button" accessibilityState={{ selected: actif }} accessibilityLabel={infos?.nom ?? 'Tous les sports'}>
+                {infos
+                  ? <Icone nom={infos.icone} taille={24} poids="gras" couleur={actif ? c.surSelection : c.texte} />
+                  : <Texte variante="detailFort" maxFontSizeMultiplier={1.1} style={{ color: actif ? c.surSelection : c.texte }}>Tout</Texte>}
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
-      <TouchableOpacity style={[styles.filterBtn, activeFiltersCount > 0 && styles.filterBtnActive]} onPress={() => setShowFilters(true)}>
-        <Text style={[styles.filterBtnText, activeFiltersCount > 0 && styles.filterBtnTextActive]}>
-          ⚡{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
-        </Text>
-      </TouchableOpacity>
+      <View style={[styles.bas, { bottom: placeBarre }]} pointerEvents="box-none">
+        <Pressable style={({ pressed }) => [styles.autour, pressed && { opacity: 0.8 }]} onPress={autourDeMoi} accessibilityRole="button" accessibilityLabel="Autour de moi">
+          {cherchePosition ? <ActivityIndicator size="small" color={c.texte} /> : <Icone nom="navigation-arrow" taille={20} poids="plein" />}
+          <Texte variante="detailFort" maxFontSizeMultiplier={1.1}>Autour de moi</Texte>
+        </Pressable>
+        {visibles.length === 0 ? vide() : (
+          <FlatList
+            ref={liste} horizontal data={visibles} keyExtractor={s => s.id} showsHorizontalScrollIndicator={false}
+            snapToInterval={pas} decelerationRate="fast" contentContainerStyle={styles.cartes}
+            getItemLayout={(_, i) => ({ length: pas, offset: i * pas, index: i })}
+            onMomentumScrollEnd={e => {
+              const s = visibles[Math.round(e.nativeEvent.contentOffset.x / pas)];
+              if (s) choisir(s);
+            }}
+            renderItem={({ item }) => <CarteSortie sortie={item} moi={moi} largeur={largeurCarte} onOuvrir={() => setOuverte(item)} />}
+          />
+        )}
+      </View>
 
-      <TouchableOpacity style={styles.locateBtn} onPress={centerOnUser}>
-        <Text style={styles.locateBtnText}>📍</Text>
-      </TouchableOpacity>
-
-      {/* Popup sortie sélectionnée */}
-      {selectedRide && (
-        <View style={[styles.rideCard, { borderColor: SPORT_COLORS[selectedRide.sport] + '30' }]}>
-          <TouchableOpacity style={styles.closeBtn} onPress={() => setSelectedRide(null)}>
-            <Text style={styles.closeBtnText}>✕</Text>
-          </TouchableOpacity>
-
-          {/* Barre colorée top */}
-          <View style={[styles.rideCardAccent, { backgroundColor: SPORT_COLORS[selectedRide.sport] }]} />
-
-          <View style={styles.rideCardInner}>
-            <View style={styles.cardHeader}>
-              <View style={[styles.cardIcon, { backgroundColor: SPORT_BG[selectedRide.sport] }]}>
-                <Text style={{ fontSize: 20 }}>{SPORT_EMOJIS[selectedRide.sport]}</Text>
-              </View>
-              <View style={{ flex: 1, paddingRight: 44 }}>
-                <Text style={styles.cardTitle} numberOfLines={1}>{capitalize(selectedRide.titre)}</Text>
-                <Text style={[styles.cardSport, { color: SPORT_COLORS[selectedRide.sport] }]}>
-                  {SPORT_LABELS[selectedRide.sport]}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.cardStats}>
-              <View style={styles.cardStat}>
-                <Text style={styles.cardStatLabel}>Distance</Text>
-                <Text style={[styles.cardStatVal, { color: SPORT_COLORS[selectedRide.sport] }]}>{selectedRide.distance} km</Text>
-              </View>
-              <View style={styles.cardStat}>
-                <Text style={styles.cardStatLabel}>Dénivelé</Text>
-                <Text style={[styles.cardStatVal, { color: SPORT_COLORS[selectedRide.sport] }]}>{selectedRide.elevation} m</Text>
-              </View>
-              <View style={styles.cardStat}>
-                <Text style={styles.cardStatLabel}>{isVelo(selectedRide.sport) ? 'Vitesse' : 'Allure'}</Text>
-                <Text style={[styles.cardStatVal, { color: SPORT_COLORS[selectedRide.sport] }]}>
-                  {selectedRide.allure ? `${selectedRide.allure} ${isVelo(selectedRide.sport) ? 'km/h' : '/km'}` : '—'}
-                </Text>
-              </View>
-            </View>
-
-            <Text style={styles.cardMeta}>📍 {selectedRide.lieu}  ·  📅 {selectedRide.date_sortie} à {selectedRide.heure}</Text>
-
-            <View style={styles.cardFooter}>
-              <Text style={styles.going}>👥 Max {selectedRide.participants_max}</Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <TouchableOpacity style={styles.detailBtn} onPress={() => setShowDetail(true)}>
-                  <Text style={styles.detailText}>Détails</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.joinBtn, { backgroundColor: SPORT_COLORS[selectedRide.sport] }]} onPress={() => handleRejoindre(selectedRide.id)}>
-                  <Text style={styles.joinText}>Rejoindre</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
+      {ouverte && (
+        <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+          <RideDetailScreen sortie={ouverte} onBack={() => { setOuverte(null); charger(); }} />
         </View>
       )}
-
-      <FiltersSheet visible={showFilters} filters={filters} onApply={setFilters} onClose={() => setShowFilters(false)} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  map: { flex: 1 },
-  filtersContainer: { position: 'absolute', top: 56, left: 0, right: 0, paddingVertical: 10 },
-  chip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5, borderColor: '#DDD8FF', backgroundColor: 'rgba(255,255,255,0.97)' },
-  chipText: { fontSize: 12, fontWeight: '600', color: '#8888bb' },
-  chipTextActive: { color: '#fff', fontWeight: '700' },
-  userDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(91,82,240,0.25)', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
-  userDotInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#5B52F0' },
-  marker: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 4, elevation: 4 },
-  markerEmoji: { fontSize: 20 },
-  locateBtn: { position: 'absolute', bottom: 30, right: 16, width: 44, height: 44, borderRadius: 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#DDD8FF', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 8, elevation: 4 },
-  locateBtnText: { fontSize: 20 },
-  filterBtn: { position: 'absolute', top: 100, left: 16, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5, borderColor: '#DDD8FF', backgroundColor: 'rgba(255,255,255,0.97)' },
-  filterBtnActive: { backgroundColor: '#5B52F0', borderColor: '#5B52F0' },
-  filterBtnText: { fontSize: 13, fontWeight: '600', color: '#8888bb' },
-  filterBtnTextActive: { color: '#fff' },
-  // ─── Popup carte ───────────────────────────────────────────────────────────
-  rideCard: {
-    position: 'absolute', bottom: 16, left: 12, right: 12,
-    backgroundColor: '#fff', borderRadius: 18, borderWidth: 1,
-    shadowColor: '#5B52F0', shadowOpacity: 0.12, shadowRadius: 16, elevation: 8,
-    overflow: 'hidden',
+const useStyles = creerStyles(c => StyleSheet.create({
+  page: { flex: 1, backgroundColor: c.fond },
+  haut: { position: 'absolute', left: MARGE, right: MARGE, gap: 10 },
+  periodes: { flexDirection: 'row', height: 50, borderRadius: 25, padding: 4, backgroundColor: c.barre, borderWidth: 1, borderColor: c.barreFilet },
+  periode: { flex: 1, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  actif: { backgroundColor: c.selection, borderColor: c.selection },
+  sports: { flexDirection: 'row', gap: 8 },
+  sport: { flex: 1, height: TOUCHE + 2, borderRadius: 23, backgroundColor: c.barre, borderWidth: 1, borderColor: c.barreFilet, alignItems: 'center', justifyContent: 'center' },
+  bas: { position: 'absolute', left: 0, right: 0, gap: 14 },
+  autour: {
+    alignSelf: 'flex-end', marginRight: MARGE, height: TOUCHE + 2, borderRadius: 23, paddingHorizontal: 18,
+    flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: c.barre, borderWidth: 1, borderColor: c.barreFilet,
   },
-  rideCardAccent: { height: 4, width: '100%' },
-  rideCardInner: { padding: 14 },
-  closeBtn: { position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 15, backgroundColor: '#EEEDFE', alignItems: 'center', justifyContent: 'center', zIndex: 10 },
-  closeBtnText: { fontSize: 13, color: '#5B52F0', fontWeight: '700' },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
-  cardIcon: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { fontSize: 14, fontWeight: '700', color: '#1a1a2e' },
-  cardSport: { fontSize: 11, fontWeight: '600', marginTop: 1 },
-  cardStats: { flexDirection: 'row', gap: 16, marginBottom: 8 },
-  cardStat: {},
-  cardStatLabel: { fontSize: 10, color: '#8888bb' },
-  cardStatVal: { fontSize: 13, fontWeight: '700', marginTop: 1 },
-  cardMeta: { fontSize: 12, color: '#8888bb', marginBottom: 10 },
-  cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  going: { fontSize: 12, color: '#8888bb' },
-  detailBtn: { backgroundColor: '#EEEDFE', borderRadius: 10, paddingVertical: 7, paddingHorizontal: 14 },
-  detailText: { color: '#5B52F0', fontWeight: '600', fontSize: 12 },
-  joinBtn: { borderRadius: 10, paddingVertical: 7, paddingHorizontal: 16 },
-  joinText: { color: '#fff', fontWeight: '700', fontSize: 12 },
-});
+  cartes: { paddingHorizontal: MARGE, gap: ECART },
+  bulle: { marginHorizontal: MARGE, borderRadius: RAYONS.carte, padding: 18, gap: 8, backgroundColor: c.barre, borderWidth: 1, borderColor: c.barreFilet },
+  boutons: { flexDirection: 'row', gap: 10, marginTop: 6 },
+}));

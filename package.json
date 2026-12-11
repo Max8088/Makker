@@ -9,6 +9,8 @@
     "web": "expo start --web"
   },
   "dependencies": {
+    "@expo-google-fonts/inter": "^0.4.3",
+    "@expo-google-fonts/space-grotesk": "^0.4.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.2.1",
     "@react-navigation/bottom-tabs": "^7.22.1",
@@ -20,6 +22,7 @@
     "expo-dev-client": "~58.0.22",
     "expo-device": "~58.0.5",
     "expo-file-system": "~58.0.17",
+    "expo-font": "~58.0.12",
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-location": "~58.0.24",
@@ -30,6 +33,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-updates": "~58.0.23",
     "expo-web-browser": "~58.1.0",
+    "qrcode-generator": "^2.0.4",
     "react": "19.3.0",
     "react-native": "0.88.2",
     "react-native-maps": "1.29.11",
