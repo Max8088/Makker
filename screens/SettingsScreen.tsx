@@ -119,7 +119,7 @@ export default function SettingsScreen({ profil, onBack, onModifie }: Props) {
   );
 
   return (
-    <View style={styles.page}>
+    <View style={styles.cadre}>
       {page === null && <BarreEtat surFondClair={!c.sombre} />}
       <SwipeBack onSwipeBack={onBack}>
         <View style={styles.page}>
@@ -177,6 +177,8 @@ export default function SettingsScreen({ profil, onBack, onModifie }: Props) {
 }
 
 const useStyles = creerStyles(c => StyleSheet.create({
+  // Transparent : pendant le glissement de retour, on voit la page d'en dessous.
+  cadre: { flex: 1 },
   page: { flex: 1, backgroundColor: c.fond },
   contenu: { paddingHorizontal: MARGE, paddingTop: 10, gap: 26 },
   carte: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: RAYONS.carte, backgroundColor: c.surface },

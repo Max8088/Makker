@@ -268,7 +268,7 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
   );
 
   return (
-    <View style={styles.page}>
+    <View style={styles.cadre}>
       {!fiche && !profil && <BarreEtat surFondClair={!c.sombre} />}
       <SwipeBack onSwipeBack={onBack}>
         <Discussion
@@ -292,6 +292,8 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
 }
 
 const useStyles = creerStyles(c => StyleSheet.create({
+  // Transparent : pendant le glissement de retour, on voit la page d'en dessous.
+  cadre: { flex: 1 },
   page: { flex: 1, backgroundColor: c.fond },
   epingle: {
     marginHorizontal: 16, marginBottom: 8, height: 76, borderRadius: RAYONS.carte, overflow: 'hidden',

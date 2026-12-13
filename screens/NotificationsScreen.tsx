@@ -65,7 +65,7 @@ export default function NotificationsScreen({ onBack }: { onBack: () => void }) 
   useEffect(() => { charger(); }, [charger]);
 
   return (
-    <View style={styles.page}>
+    <View style={styles.cadre}>
       {!profil && !sortie && <BarreEtat surFondClair={!c.sombre} />}
       <SwipeBack onSwipeBack={onBack}>
         <View style={styles.page}>
@@ -117,6 +117,8 @@ export default function NotificationsScreen({ onBack }: { onBack: () => void }) 
 }
 
 const useStyles = creerStyles(c => StyleSheet.create({
+  // Transparent : pendant le glissement de retour, on voit la page d'en dessous.
+  cadre: { flex: 1 },
   page: { flex: 1, backgroundColor: c.fond },
   message: { paddingHorizontal: MARGE, paddingTop: 40, gap: 12 },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: MARGE, paddingVertical: 11 },

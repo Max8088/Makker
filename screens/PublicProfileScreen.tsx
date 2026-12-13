@@ -141,7 +141,7 @@ export default function PublicProfileScreen({ userId, onBack }: Props) {
   );
 
   return (
-    <View style={styles.page}>
+    <View style={styles.cadre}>
       {!ecrire && !ouverte && <BarreEtat surFondClair={defile ? !c.sombre : !!photo.hautClair && (photoAffichee || !c.sombre)} />}
       <SwipeBack onSwipeBack={onBack}>
         <View style={styles.page}>
@@ -218,6 +218,8 @@ export default function PublicProfileScreen({ userId, onBack }: Props) {
 }
 
 const useStyles = creerStyles(c => StyleSheet.create({
+  // Transparent : pendant le glissement de retour, on voit la page d'en dessous.
+  cadre: { flex: 1 },
   page: { flex: 1, backgroundColor: c.fond },
   attente: { flex: 1, justifyContent: 'center', paddingHorizontal: MARGE, gap: 12 },
   actions: { position: 'absolute', left: MARGE, right: MARGE, flexDirection: 'row', justifyContent: 'space-between' },
