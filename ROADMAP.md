@@ -73,11 +73,11 @@ _Dernière mise à jour : 10/12/2026_
 | ~~Étape 5 bis. Messages privés sans système de partenaires : migration `20261210000500_messages_prives.sql`~~ (appliquée par Maxime le 10/12/2026) | ~~petit~~ |
 | Étape 5 ter. Fiabilité : l'organisateur confirme qui était là après la sortie (rien ne s'affiche avant) | moyen |
 | ~~Étape 6. Carte : nouvel écran~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
-| Étape 6 bis. Plan Google Maps aux couleurs de Makker : style prêt, il manque la clé Google de Maxime, puis un nouveau build | petit |
-| Étape 7. Connexion, inscription en 3 étapes et premiers pas (codé, PR à valider) | moyen |
-| Trois bugs de connexion : mot de passe oublié, erreurs en anglais, message après l'inscription (codé, PR à valider) | petit |
-| Coller les deux modèles d'e-mail de `supabase/emails/` dans Supabase (Maxime) | petit |
-| Migration `20261211000100_sports_et_alertes.sql` : un niveau par sport, alerte « une sortie qui te correspond » (accord de Maxime) | petit |
+| ~~Étape 6 bis. Plan Google Maps aux couleurs de Makker~~ (clé créée par Maxime le 13/12/2026, rangée sur Expo, branchée dans `app.config.js`) | ~~petit~~ |
+| ~~Étape 7. Connexion, inscription en 3 étapes et premiers pas~~ (testée par Maxime le 11/12/2026) | ~~moyen~~ |
+| ~~Trois bugs de connexion~~ (testés par Maxime le 11/12/2026) | ~~petit~~ |
+| ~~Modèles d'e-mail en français~~ (collés par Maxime le 11/12/2026) | ~~petit~~ |
+| ~~Migration `20261211000100_sports_et_alertes.sql`~~ (appliquée par Maxime le 11/12/2026, alerte testée le 13/12/2026) | ~~petit~~ |
 | Pages d'administration : encore à l'ancien style (visibles par Maxime seulement) | moyen |
 | Plus tard : le tracé du parcours (GPX) sur la carte et la fiche | gros |
 
@@ -120,6 +120,7 @@ _Dernière mise à jour : 10/12/2026_
 - 11/12/2026 : le nom de famille n'est plus demandé à l'inscription.
 - 11/12/2026 : à garder pour Apple : règles à l'accueil et à l'inscription, Signaler (appui long sur un message,
   de groupe ou privé, et menu du profil), Bloquer (menu du profil), Supprimer mon compte (Réglages).
+- 13/12/2026 : version 1.2.0 = toute la refonte. Écran de lancement navy, comme le reste de l'app.
 - 11/12/2026 : toutes les étapes de la refonte sont réunies dans `claude/refonte-design`. La PR finale vers
   `main` attend l'accord de Maxime. Prochaine publication sur l'App Store : la refonte, en 1.2.0 (la 1.1.0 reste
   sur TestFlight).
