@@ -6,11 +6,13 @@ import {
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import { MDP_MIN, changerMotDePasse, compteExistant, demanderCode, messageErreur, pasConfirme, renvoyerConfirmation } from '../lib/connexion';
 import { supabase } from '../lib/supabase';
 
 WebBrowser.maybeCompleteAuthSession();
 
-type Mode = 'login' | 'register';
+/** oubli : on demande un code par e-mail. code : on le saisit avec un nouveau mot de passe. verifier : inscription à confirmer. */
+type Mode = 'login' | 'register' | 'oubli' | 'code' | 'verifier';
 
 const CGU_URL = 'https://max8088.github.io/Makker/cgu.html';
 const PRIVACY_URL = 'https://max8088.github.io/Makker/';
@@ -22,6 +24,7 @@ export default function AuthScreen({ onLogin }: { onLogin: () => void }) {
   const [password, setPassword] = useState('');
   const [nom, setNom] = useState('');
   const [prenom, setPrenom] = useState('');
+  const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [appleAvailable, setAppleAvailable] = useState(false);
@@ -33,29 +36,80 @@ export default function AuthScreen({ onLogin }: { onLogin: () => void }) {
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert('Erreur', 'Merci de remplir tous les champs');
+      Alert.alert('Il manque quelque chose', 'Écris ton e-mail et ton mot de passe.');
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
-    if (error) {
-      Alert.alert('Erreur de connexion', error.message);
-    } else {
+    if (!error) {
       onLogin();
+    } else if (pasConfirme(error)) {
+      setMode('verifier');
+      Alert.alert('Adresse à confirmer', messageErreur(error));
+    } else {
+      console.error('Erreur de connexion:', error);
+      Alert.alert('Connexion impossible', messageErreur(error));
     }
   };
 
+  /** Lance une action, et montre une erreur en français si elle échoue. */
+  const tenter = async (titre: string, action: () => Promise<void>) => {
+    setLoading(true);
+    try {
+      await action();
+    } catch (e) {
+      console.error(titre, e);
+      Alert.alert(titre, messageErreur(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgot = () => {
+    if (!email.trim()) {
+      Alert.alert('Ton adresse e-mail', 'Écris l’adresse de ton compte, puis réessaie.');
+      return;
+    }
+    tenter('Code non envoyé', async () => {
+      await demanderCode(email);
+      setCode('');
+      setPassword('');
+      setMode('code');
+    });
+  };
+
+  const handleNewPassword = () => {
+    if (!code.trim() || password.length < MDP_MIN) {
+      Alert.alert('Il manque quelque chose', `Écris le code reçu par e-mail et un mot de passe d’au moins ${MDP_MIN} caractères.`);
+      return;
+    }
+    tenter('Mot de passe non changé', async () => {
+      await changerMotDePasse(email, code, password);
+      onLogin();
+    });
+  };
+
+  const handleResend = () => tenter('E-mail non envoyé', async () => {
+    await renvoyerConfirmation(email);
+    Alert.alert('E-mail envoyé', 'Regarde aussi dans tes courriers indésirables.');
+  });
+
   const handleRegister = async () => {
     if (!email || !password || !prenom || !nom) {
-      Alert.alert('Erreur', 'Merci de remplir tous les champs');
+      Alert.alert('Il manque quelque chose', 'Remplis tous les champs.');
+      return;
+    }
+    if (password.length < MDP_MIN) {
+      Alert.alert('Mot de passe trop court', `Choisis-en un d’au moins ${MDP_MIN} caractères.`);
       return;
     }
     setLoading(true);
-    const { data, error } = await supabase.auth.signUp({ email, password });
-    if (error) {
+    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
+    if (error || compteExistant(data.user)) {
       setLoading(false);
-      Alert.alert("Erreur d'inscription", error.message);
+      if (error) console.error('Erreur d’inscription:', error);
+      Alert.alert('Inscription impossible', messageErreur(error ?? { code: 'user_already_exists' }));
       return;
     }
     if (data.user) {
@@ -80,9 +134,9 @@ export default function AuthScreen({ onLogin }: { onLogin: () => void }) {
       }
     }
     setLoading(false);
-    Alert.alert('Compte créé !', 'Tu peux maintenant te connecter.', [
-      { text: 'OK', onPress: () => setMode('login') }
-    ]);
+    // Sans session, Supabase attend que la personne confirme son adresse.
+    if (data.session) onLogin();
+    else setMode('verifier');
   };
 
   const handleAppleLogin = async () => {
@@ -223,7 +277,16 @@ export default function AuthScreen({ onLogin }: { onLogin: () => void }) {
             <Text style={styles.logoSub}>ENSEMBLE, PLUS LOIN</Text>
           </View>
 
-          <View style={styles.toggle}>
+          {mode !== 'login' && mode !== 'register' ? (
+            <View style={styles.aide}>
+              <Text style={styles.aideTitre}>{mode === 'oubli' ? 'Mot de passe oublié' : mode === 'code' ? 'Nouveau mot de passe' : 'Vérifie tes e-mails'}</Text>
+              <Text style={styles.aideTexte}>
+                {mode === 'oubli' ? 'Écris l’adresse de ton compte : nous t’enverrons un code.'
+                  : mode === 'code' ? `Nous avons envoyé un code à ${email.trim()}. Regarde aussi dans tes courriers indésirables.`
+                    : `Nous avons envoyé un e-mail à ${email.trim()}. Ouvre-le et touche le lien pour confirmer ton adresse, puis reviens ici.`}
+              </Text>
+            </View>
+          ) : <View style={styles.toggle}>
             <TouchableOpacity
               style={[styles.toggleBtn, mode === 'login' && styles.toggleBtnActive]}
               onPress={() => setMode('login')}
@@ -236,7 +299,7 @@ export default function AuthScreen({ onLogin }: { onLogin: () => void }) {
             >
               <Text style={[styles.toggleText, mode === 'register' && styles.toggleTextActive]}>Inscription</Text>
             </TouchableOpacity>
-          </View>
+          </View>}
 
           <View style={styles.form}>
 
@@ -269,7 +332,7 @@ export default function AuthScreen({ onLogin }: { onLogin: () => void }) {
               </>
             )}
 
-            <View style={styles.fieldGroup}>
+            {(mode === 'login' || mode === 'register' || mode === 'oubli') && <View style={styles.fieldGroup}>
               <Text style={styles.label}>Email</Text>
               <TextInput
                 style={styles.input}
@@ -279,11 +342,28 @@ export default function AuthScreen({ onLogin }: { onLogin: () => void }) {
                 onChangeText={setEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
+                autoCorrect={false}
               />
-            </View>
+            </View>}
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Mot de passe</Text>
+            {mode === 'code' && (
+              <View style={styles.fieldGroup}>
+                <Text style={styles.label}>Code reçu par e-mail</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="123456"
+                  placeholderTextColor="#bbbbdd"
+                  value={code}
+                  onChangeText={setCode}
+                  keyboardType="number-pad"
+                  textContentType="oneTimeCode"
+                  maxLength={10}
+                />
+              </View>
+            )}
+
+            {(mode === 'login' || mode === 'register' || mode === 'code') && <View style={styles.fieldGroup}>
+              <Text style={styles.label}>{mode === 'code' ? `Nouveau mot de passe (${MDP_MIN} caractères au moins)` : 'Mot de passe'}</Text>
               <TextInput
                 style={styles.input}
                 placeholder="••••••••"
@@ -292,24 +372,36 @@ export default function AuthScreen({ onLogin }: { onLogin: () => void }) {
                 onChangeText={setPassword}
                 secureTextEntry
               />
-            </View>
+            </View>}
 
             {mode === 'login' && (
-              <TouchableOpacity style={styles.forgotBtn}>
+              <TouchableOpacity style={styles.forgotBtn} onPress={() => setMode('oubli')}>
                 <Text style={styles.forgotText}>Mot de passe oublié ?</Text>
               </TouchableOpacity>
             )}
 
             <TouchableOpacity
               style={[styles.submitBtn, loading && { opacity: 0.7 }]}
-              onPress={mode === 'login' ? handleLogin : handleRegister}
+              onPress={{ login: handleLogin, register: handleRegister, oubli: handleForgot, code: handleNewPassword, verifier: handleLogin }[mode]}
               disabled={loading}
             >
               <Text style={styles.submitText}>
-                {loading ? 'Chargement...' : mode === 'login' ? 'Se connecter' : 'Créer mon compte'}
+                {loading ? 'Chargement...' : { login: 'Se connecter', register: 'Créer mon compte', oubli: 'Recevoir un code', code: 'Enregistrer', verifier: 'C’est confirmé, me connecter' }[mode]}
               </Text>
             </TouchableOpacity>
 
+            {mode !== 'login' && mode !== 'register' ? (
+              <>
+                {mode !== 'oubli' && (
+                  <TouchableOpacity style={styles.lien} onPress={mode === 'code' ? handleForgot : handleResend} disabled={loading}>
+                    <Text style={styles.footerLink}>Je n’ai rien reçu, renvoyer l’e-mail</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity style={styles.lien} onPress={() => setMode('login')}>
+                  <Text style={styles.footerLink}>Retour à la connexion</Text>
+                </TouchableOpacity>
+              </>
+            ) : <>
             <View style={styles.divider}>
               <View style={styles.dividerLine} />
               <Text style={styles.dividerText}>ou</Text>
@@ -344,6 +436,7 @@ export default function AuthScreen({ onLogin }: { onLogin: () => void }) {
                 </>
               )}
             </TouchableOpacity>
+            </>}
 
           </View>
 
@@ -351,12 +444,12 @@ export default function AuthScreen({ onLogin }: { onLogin: () => void }) {
         {/* ─── Fin du bloc principal ──────────────────────────────────────── */}
 
         {/* ─── Zone visible en faisant défiler ────────────────────────────── */}
-        <Text style={styles.footer}>
+        {(mode === 'login' || mode === 'register') && <Text style={styles.footer}>
           {mode === 'login' ? 'Pas encore de compte ? ' : 'Déjà un compte ? '}
           <Text style={styles.footerLink} onPress={() => setMode(mode === 'login' ? 'register' : 'login')}>
             {mode === 'login' ? "S'inscrire" : 'Se connecter'}
           </Text>
-        </Text>
+        </Text>}
 
         <Text style={styles.legalText}>
           En continuant, tu acceptes les{' '}
@@ -395,6 +488,10 @@ const styles = StyleSheet.create({
   toggleBtnActive: { backgroundColor: '#5B52F0' },
   toggleText: { fontSize: 14, fontWeight: '500', color: '#999' },
   toggleTextActive: { color: '#fff' },
+  aide: { gap: 8, marginBottom: 20 },
+  aideTitre: { fontSize: 20, fontWeight: '700', color: '#1a1a2e', textAlign: 'center' },
+  aideTexte: { fontSize: 14, lineHeight: 20, color: '#55557a', textAlign: 'center' },
+  lien: { alignItems: 'center', paddingVertical: 8 },
   form: { gap: 14 },
   row: { flexDirection: 'row', gap: 10 },
   fieldGroup: { gap: 6 },
