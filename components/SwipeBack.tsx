@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Animated, PanResponder, Dimensions, StyleSheet, View } from 'react-native';
+import { Animated, Dimensions, Easing, PanResponder, StyleSheet, View } from 'react-native';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.3;  // 30% de l'écran suffit
@@ -62,9 +62,13 @@ export default function SwipeBack({ onSwipeBack, children }: Props) {
         const velocity = gestureState.vx;
 
         if (gestureState.dx > SWIPE_THRESHOLD || velocity > 0.5) {
+          // La page finit sa course à la vitesse du doigt, et jamais en plus de 140 ms.
+          const reste = SCREEN_WIDTH - Math.max(0, gestureState.dx);
+          const vitesse = Math.max(velocity, 1.6); // en points par milliseconde
           Animated.timing(translateX, {
             toValue: SCREEN_WIDTH,
-            duration: 200,
+            duration: Math.min(140, Math.max(70, reste / vitesse)),
+            easing: Easing.out(Easing.quad),
             useNativeDriver: true,
           }).start(() => {
             // D'abord fermer la page. Si on la remettait en place avant, elle réapparaîtrait le temps d'une image.
@@ -76,8 +80,8 @@ export default function SwipeBack({ onSwipeBack, children }: Props) {
           Animated.spring(translateX, {
             toValue: 0,
             useNativeDriver: true,
-            bounciness: 3,
-            speed: 16,
+            bounciness: 0,
+            speed: 24,
           }).start();
         }
       },
