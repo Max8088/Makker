@@ -13,6 +13,8 @@
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "fr",
+        "CFBundleAllowMixedLocalizations": true,
         "NSLocationWhenInUseUsageDescription": "Makker utilise ta position pour te montrer les sorties près de chez toi.",
         "NSPhotoLibraryUsageDescription": "Makker accède à tes photos pour que tu puisses choisir ta photo de profil.",
         "NSCameraUsageDescription": "Makker accède à l'appareil photo pour que tu puisses prendre ta photo de profil."

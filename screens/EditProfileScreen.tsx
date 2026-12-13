@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '../components/Avatars';
 import BarreEtat from '../components/BarreEtat';
+import ChoixSports from '../components/ChoixSports';
 import BarreTitre from '../components/ui/BarreTitre';
 import Bouton from '../components/ui/Bouton';
 import Champ from '../components/ui/Champ';
@@ -10,8 +11,8 @@ import FormulaireDefilant from '../components/ui/FormulaireDefilant';
 import Icone from '../components/ui/Icone';
 import Puce from '../components/ui/Puce';
 import Texte from '../components/ui/Texte';
-import { CRENEAUX, GENRES, NIVEAUX_PERSONNE, changerAvatar, lireCreneaux, type Profil } from '../lib/profils';
-import { LISTE_SPORTS, SPORTS, avecDelai } from '../lib/sorties';
+import { CRENEAUX, GENRES, changerAvatar, ecrireSports, lireCreneaux, lireSports, type Profil } from '../lib/profils';
+import { avecDelai } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
 import { MARGE, creerStyles, useCouleurs } from '../theme';
 
@@ -22,8 +23,8 @@ export default function EditProfileScreen({ profil, onBack, onModifie }: Props) 
   const styles = useStyles();
   const bas = useSafeAreaInsets().bottom;
   const [depart] = useState({
-    prenom: profil.prenom ?? '', nom: profil.nom ?? '', ville: profil.ville ?? '', sport_principal: profil.sport_principal ?? 'route',
-    niveau: profil.niveau ?? 'intermediaire', genre: profil.genre ?? 'non_precise', creneaux: lireCreneaux(profil.creneaux),
+    prenom: profil.prenom ?? '', nom: profil.nom ?? '', ville: profil.ville ?? '', sports: lireSports(profil),
+    genre: profil.genre ?? 'non_precise', creneaux: lireCreneaux(profil.creneaux),
   });
   const [p, setP] = useState(depart);
   const [photo, setPhoto] = useState(profil.avatar_url ?? null);
@@ -52,10 +53,15 @@ export default function EditProfileScreen({ profil, onBack, onModifie }: Props) 
       Alert.alert('Il manque ton prénom', 'C’est le nom que les autres voient.');
       return;
     }
+    if (p.sports.length === 0) {
+      Alert.alert('Il manque ton sport', 'Choisis-en au moins un.');
+      return;
+    }
     setEnCours(true);
     try {
+      const { sports, ...reste } = p;
       const { error } = await avecDelai(Promise.resolve(supabase.from('profiles').update({
-        ...p, prenom: p.prenom.trim(), nom: p.nom.trim(), ville: p.ville.trim(), creneaux: JSON.stringify(p.creneaux),
+        ...reste, ...ecrireSports(sports), prenom: p.prenom.trim(), nom: p.nom.trim(), ville: p.ville.trim(), creneaux: JSON.stringify(p.creneaux),
       }).eq('id', profil.id)));
       if (error) throw error;
       onModifie();
@@ -81,7 +87,7 @@ export default function EditProfileScreen({ profil, onBack, onModifie }: Props) 
       {aide && <Texte variante="detail" couleur="texteDoux">{aide}</Texte>}
       <View style={styles.puces}>
         {Object.entries(liste).map(([id, nom]) => (
-          <Puce key={id} titre={nom} icone={id in SPORTS ? SPORTS[id as keyof typeof SPORTS].icone : undefined} active={actif(id)} onPress={() => choisir(id)} />
+          <Puce key={id} titre={nom} active={actif(id)} onPress={() => choisir(id)} />
         ))}
       </View>
     </View>
@@ -119,8 +125,11 @@ export default function EditProfileScreen({ profil, onBack, onModifie }: Props) 
           <Champ icone="map-pin" value={p.ville} onChangeText={ville => setP({ ...p, ville })} placeholder="Lyon" maxLength={40} returnKeyType="done" />
         </View>
 
-        {choix('Sport principal', Object.fromEntries(LISTE_SPORTS.map(s => [s, SPORTS[s].nom])), id => p.sport_principal === id, id => setP({ ...p, sport_principal: id }))}
-        {choix('Niveau', NIVEAUX_PERSONNE, id => p.niveau === id, id => setP({ ...p, niveau: id }))}
+        <View style={styles.bloc}>
+          <Texte variante="corpsFort">Tes sports</Texte>
+          <Texte variante="detail" couleur="texteDoux">Le premier choisi est ton sport principal.</Texte>
+          <ChoixSports sports={p.sports} onChange={sports => setP({ ...p, sports })} />
+        </View>
         {choix('Quand sors-tu ?', CRENEAUX, id => p.creneaux.includes(id), id => setP({
           ...p, creneaux: Object.keys(CRENEAUX).filter(x => (x === id ? !p.creneaux.includes(x) : p.creneaux.includes(x))),
         }))}

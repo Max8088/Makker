@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { AppState, Platform } from 'react-native';
+import { Alert, AppState, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import * as Notifications from 'expo-notifications';
-import * as Device from 'expo-device';
 import * as SplashScreen from 'expo-splash-screen';
 import FeedScreen from './screens/FeedScreen';
 import MapScreen from './screens/MapScreen';
@@ -16,11 +16,12 @@ import CreateScreen from './screens/CreateScreen';
 import MessagesScreen from './screens/MessagesScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import AuthScreen from './screens/AuthScreen';
-import OnboardingScreen from './screens/OnboardingScreen';
+import OnboardingScreen, { type Arrivee } from './screens/OnboardingScreen';
 import BarreOnglets from './components/BarreOnglets';
 import { FournisseurTheme, MARQUE } from './theme';
 import { estOuverte } from './lib/conversationOuverte';
 import { compterNonLus } from './lib/messagerie';
+import { doitProposer, enregistrerTelephone, noterProposition } from './lib/notifications';
 import { sessionEnregistree, supabase } from './lib/supabase';
 
 // Le logo reste affiché jusqu'à ce que l'app soit prête, sans passer par une deuxième page de chargement.
@@ -49,58 +50,14 @@ Notifications.setNotificationHandler({
   },
 });
 
-// ─── Enregistre le token push et le sauvegarde en base ───────────────────────
-async function registerPushToken(userId: string) {
-  // Les notifications push ne fonctionnent pas sur simulateur
-  if (!Device.isDevice) return;
-
-  const { status: existingStatus } = await Notifications.getPermissionsAsync();
-  let finalStatus = existingStatus;
-
-  if (existingStatus !== 'granted') {
-    const { status } = await Notifications.requestPermissionsAsync();
-    finalStatus = status;
-  }
-
-  if (finalStatus !== 'granted') {
-    console.log('Permission notifications refusée');
-    return;
-  }
-
-  // Sur Android, il faut configurer un canal de notification
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('default', {
-      name: 'Makker',
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: MARQUE.violet,
-    });
-  }
-
-  try {
-    const tokenData = await Notifications.getExpoPushTokenAsync({
-      projectId: 'abf373d8-d38f-4209-bc76-619462422315',
-    });
-
-    const token = tokenData.data;
-
-    await supabase
-      .from('push_tokens')
-      .upsert(
-        { user_id: userId, token, updated_at: new Date().toISOString() },
-        { onConflict: 'user_id' }
-      );
-
-    console.log('Push token enregistré:', token);
-  } catch (e) {
-    console.error('Erreur enregistrement push token:', e);
-  }
-}
-
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loading, setLoading] = useState(true);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  /** Vrai juste après une connexion, le temps de savoir si la personne doit encore s'inscrire. */
+  const [aVerifier, setAVerifier] = useState(false);
+  const [arrivee, setArrivee] = useState<Arrivee | null>(null);
+  const connecte = useRef(false);
   const [unreadConversations, setUnreadConversations] = useState(0);
   const [policesPretes, erreurPolices] = useFonts(POLICES_APP);
   const [attenteTropLongue, setAttenteTropLongue] = useState(false);
@@ -134,12 +91,14 @@ export default function App() {
   const preparer = useCallback(async (userId: string) => {
     if (prepare.current === userId) return;
     prepare.current = userId;
-    for (const tache of [() => checkOnboarding(userId), checkUnreadConversations, () => registerPushToken(userId)]) {
+    // Pas de question sur les notifications ici : elle est posée à l'inscription, après avoir expliqué à quoi elles servent.
+    for (const tache of [() => checkOnboarding(userId), checkUnreadConversations, () => enregistrerTelephone(userId)]) {
       try {
         await tache();
       } catch (e) {
         console.error('Erreur au démarrage:', e);
       }
+      setAVerifier(false);
     }
   }, [checkUnreadConversations]);
 
@@ -150,7 +109,10 @@ export default function App() {
     // la connexion se renouvelle pendant que l'écran s'affiche.
     sessionEnregistree().then(dejaConnecte => {
       if (!isMounted) return;
-      if (dejaConnecte) setIsLoggedIn(true);
+      if (dejaConnecte) {
+        connecte.current = true;
+        setIsLoggedIn(true);
+      }
       setLoading(false);
     });
 
@@ -159,12 +121,19 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((evenement, session) => {
       if (!isMounted) return;
       if (session) {
+        if (!connecte.current) {
+          connecte.current = true;
+          setAVerifier(true);
+          setTimeout(() => setAVerifier(false), 6000);
+        }
         setIsLoggedIn(true);
         setTimeout(() => preparer(session.user.id), 0);
       } else if (evenement === 'SIGNED_OUT') {
         prepare.current = null;
+        connecte.current = false;
         setIsLoggedIn(false);
         setNeedsOnboarding(false);
+        setAVerifier(false);
       }
     });
 
@@ -198,14 +167,40 @@ export default function App() {
     return () => clearInterval(interval);
   }, [isLoggedIn, needsOnboarding, checkUnreadConversations]);
 
-  // Toucher la notification d'un message ouvre la conversation.
+  // Toucher une notification ouvre la conversation ou la sortie dont elle parle.
   useEffect(() => {
     if (!notificationTouchee || !isLoggedIn || needsOnboarding || !navigationPrete || !navigation.isReady()) return;
     const { type, sortie_id, user_id } = notificationTouchee.notification.request.content.data ?? {};
     if (type === 'message' && sortie_id) navigation.navigate('Messages', { groupe: sortie_id });
     if (type === 'prive' && user_id) navigation.navigate('Messages', { prive: user_id });
+    if ((type === 'sortie' || type === 'participant') && sortie_id) {
+      supabase.from('sorties').select('*').eq('id', sortie_id).maybeSingle().then(({ data }) => { if (data) navigation.navigate('Feed', { ouvrir: data }); });
+    }
     Notifications.clearLastNotificationResponse();
   }, [notificationTouchee, isLoggedIn, needsOnboarding, navigationPrete]);
+
+  // Déjà inscrit, mais l'app vient d'être installée sur ce téléphone : on propose les notifications, une seule fois.
+  useEffect(() => {
+    if (!isLoggedIn || aVerifier || needsOnboarding || !navigationPrete) return;
+    const minuterie = setTimeout(async () => {
+      const userId = prepare.current;
+      if (!userId || !(await doitProposer())) return;
+      noterProposition();
+      Alert.alert('On te prévient ?', 'Quand quelqu’un rejoint ta sortie, t’écrit, ou crée une sortie qui te correspond.', [
+        { text: 'Plus tard', style: 'cancel' },
+        { text: 'Oui', onPress: () => { enregistrerTelephone(userId, true); } },
+      ]);
+    }, 2500);
+    return () => clearTimeout(minuterie);
+  }, [isLoggedIn, aVerifier, needsOnboarding, navigationPrete]);
+
+  // Fin de l'inscription : on ouvre la sortie touchée, ou la page « Créer ».
+  useEffect(() => {
+    if (!arrivee || needsOnboarding || !navigationPrete || !navigation.isReady()) return;
+    if (arrivee.creer) navigation.navigate('Create');
+    else if (arrivee.ouvrir) navigation.navigate('Feed', { ouvrir: arrivee.ouvrir });
+    setArrivee(null);
+  }, [arrivee, needsOnboarding, navigationPrete]);
 
   // Si les polices échouent, l'app s'ouvre quand même, avec celles de l'iPhone.
   const prete = !loading && (policesPretes || !!erreurPolices || attenteTropLongue);
@@ -218,28 +213,29 @@ export default function App() {
   }, []);
   if (!prete) return null;
 
-  if (!isLoggedIn) return <AuthScreen onLogin={() => setIsLoggedIn(true)} />;
-
-  if (needsOnboarding) {
-    return <OnboardingScreen onFinish={() => setNeedsOnboarding(false)} />;
-  }
-
   return (
-    <FournisseurTheme>
-      <NavigationContainer ref={navigation} onReady={() => setNavigationPrete(true)}>
-        <Tab.Navigator backBehavior="history" tabBar={props => <BarreOnglets {...props} />} screenOptions={{ headerShown: false }}>
-          <Tab.Screen name="Feed" component={FeedScreen} options={{ tabBarLabel: 'Sorties' }} />
-          <Tab.Screen name="Map" component={MapScreen} options={{ tabBarLabel: 'Carte' }} />
-          <Tab.Screen name="Create" component={CreateScreen} options={{ tabBarLabel: 'Créer une sortie', tabBarStyle: { display: 'none' } }} />
-          <Tab.Screen
-            name="Messages"
-            options={{ tabBarLabel: 'Messages', tabBarBadge: unreadConversations > 0 ? unreadConversations : undefined }}
-          >
-            {() => <MessagesScreen onConversationsUpdated={checkUnreadConversations} />}
-          </Tab.Screen>
-          <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: 'Profil' }} />
-        </Tab.Navigator>
-      </NavigationContainer>
-    </FournisseurTheme>
+    <SafeAreaProvider>
+      <FournisseurTheme>
+        {!isLoggedIn ? <AuthScreen />
+          : aVerifier ? <View style={{ flex: 1, backgroundColor: MARQUE.navy }} />
+            : needsOnboarding ? <OnboardingScreen onFinish={a => { setArrivee(a ?? null); setNeedsOnboarding(false); }} />
+              : (
+                <NavigationContainer ref={navigation} onReady={() => setNavigationPrete(true)}>
+                  <Tab.Navigator backBehavior="history" tabBar={props => <BarreOnglets {...props} />} screenOptions={{ headerShown: false }}>
+                    <Tab.Screen name="Feed" component={FeedScreen} options={{ tabBarLabel: 'Sorties' }} />
+                    <Tab.Screen name="Map" component={MapScreen} options={{ tabBarLabel: 'Carte' }} />
+                    <Tab.Screen name="Create" component={CreateScreen} options={{ tabBarLabel: 'Créer une sortie', tabBarStyle: { display: 'none' } }} />
+                    <Tab.Screen
+                      name="Messages"
+                      options={{ tabBarLabel: 'Messages', tabBarBadge: unreadConversations > 0 ? unreadConversations : undefined }}
+                    >
+                      {() => <MessagesScreen onConversationsUpdated={checkUnreadConversations} />}
+                    </Tab.Screen>
+                    <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: 'Profil' }} />
+                  </Tab.Navigator>
+                </NavigationContainer>
+              )}
+      </FournisseurTheme>
+    </SafeAreaProvider>
   );
 }

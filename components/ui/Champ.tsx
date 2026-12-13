@@ -5,10 +5,15 @@ import type { NomIcone } from '../../theme/icones';
 import { useMontrerChamp } from './FormulaireDefilant';
 import Icone from './Icone';
 
-type Props = TextInputProps & { icone?: NomIcone; onEffacer?: () => void };
+type Props = TextInputProps & {
+  icone?: NomIcone;
+  onEffacer?: () => void;
+  /** Petit bouton à droite du champ, par exemple pour montrer le mot de passe. */
+  bouton?: { icone: NomIcone; libelle: string; onPress: () => void };
+};
 
 /** Champ de saisie. */
-export default function Champ({ icone, onEffacer, style, multiline, onFocus, ...reste }: Props) {
+export default function Champ({ icone, onEffacer, bouton, style, multiline, onFocus, ...reste }: Props) {
   const c = useCouleurs();
   const styles = useStyles();
   const boite = useRef<React.ComponentRef<typeof View>>(null);
@@ -25,6 +30,11 @@ export default function Champ({ icone, onEffacer, style, multiline, onFocus, ...
       {onEffacer && !!reste.value && (
         <Pressable onPress={onEffacer} style={styles.effacer} accessibilityRole="button" accessibilityLabel="Effacer">
           <Icone nom="x" taille={18} poids="gras" couleur={c.texteDoux} />
+        </Pressable>
+      )}
+      {bouton && (
+        <Pressable onPress={bouton.onPress} style={styles.effacer} accessibilityRole="button" accessibilityLabel={bouton.libelle}>
+          <Icone nom={bouton.icone} taille={23} couleur={c.texteDoux} />
         </Pressable>
       )}
     </View>

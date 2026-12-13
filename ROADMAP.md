@@ -74,7 +74,11 @@ _Dernière mise à jour : 10/12/2026_
 | Étape 5 ter. Fiabilité : l'organisateur confirme qui était là après la sortie (rien ne s'affiche avant) | moyen |
 | ~~Étape 6. Carte : nouvel écran~~ (testée par Maxime le 10/12/2026) | ~~moyen~~ |
 | Étape 6 bis. Plan Google Maps aux couleurs de Makker : style prêt, il manque la clé Google de Maxime, puis un nouveau build | petit |
-| Connexion, inscription et administration : encore à l'ancien style, avec des emojis (maquette à proposer) | moyen |
+| Étape 7. Connexion, inscription en 3 étapes et premiers pas (codé, PR à valider) | moyen |
+| Trois bugs de connexion : mot de passe oublié, erreurs en anglais, message après l'inscription (codé, PR à valider) | petit |
+| Coller les deux modèles d'e-mail de `supabase/emails/` dans Supabase (Maxime) | petit |
+| Migration `20261211000100_sports_et_alertes.sql` : un niveau par sport, alerte « une sortie qui te correspond » (accord de Maxime) | petit |
+| Pages d'administration : encore à l'ancien style (visibles par Maxime seulement) | moyen |
 | Plus tard : le tracé du parcours (GPX) sur la carte et la fiche | gros |
 
 ## 4. Lancement Android
@@ -111,6 +115,11 @@ _Dernière mise à jour : 10/12/2026_
 - 10/12/2026 : pas de système d'amis en V1. Le profil public propose « Envoyer un message ».
   La fiabilité ne s'affiche qu'à partir de 3 sorties et si elle atteint 80 %.
 - 10/12/2026 : l'affiche partagée montre le niveau et un lien court ou un QR code vers la sortie.
+- 11/12/2026 : une seule échelle de niveau, Débutant, Intermédiaire, Confirmé, pour les personnes et les
+  sorties, avec un repère chiffré par sport (`lib/niveaux.ts`). Un niveau par sport choisi.
+- 11/12/2026 : le nom de famille n'est plus demandé à l'inscription.
+- 11/12/2026 : à garder pour Apple : règles à l'accueil et à l'inscription, Signaler (appui long sur un message,
+  de groupe ou privé, et menu du profil), Bloquer (menu du profil), Supprimer mon compte (Réglages).
 - 11/12/2026 : toutes les étapes de la refonte sont réunies dans `claude/refonte-design`. La PR finale vers
   `main` attend l'accord de Maxime. Prochaine publication sur l'App Store : la refonte, en 1.2.0 (la 1.1.0 reste
   sur TestFlight).

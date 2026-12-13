@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,10 +10,11 @@ import SwipeBack from '../components/SwipeBack';
 import BarreTitre from '../components/ui/BarreTitre';
 import Icone from '../components/ui/Icone';
 import Texte from '../components/ui/Texte';
+import { enregistrerTelephone, jamaisDemande } from '../lib/notifications';
 import type { Profil } from '../lib/profils';
 import { avecDelai } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
-import { MARGE, RAYONS, creerStyles, useCouleurs } from '../theme';
+import { MARGE, MARQUE, RAYONS, creerStyles, useCouleurs } from '../theme';
 import type { NomIcone } from '../theme/icones';
 import AdminScreen from './AdminScreen';
 import EditProfileScreen from './EditProfileScreen';
@@ -30,6 +31,26 @@ export default function SettingsScreen({ profil, onBack, onModifie }: Props) {
   useBarreMasquee();
   const [page, setPage] = useState<'modifier' | 'admin' | null>(null);
   const [suppression, setSuppression] = useState(false);
+  const [alertes, setAlertes] = useState(profil.alertes_sorties !== false);
+
+  const changerAlertes = async (oui: boolean) => {
+    setAlertes(oui);
+    const { error } = await supabase.from('profiles').update({ alertes_sorties: oui }).eq('id', profil.id);
+    if (error) {
+      console.error('Erreur réglage des alertes:', error);
+      setAlertes(!oui);
+      Alert.alert('Réglage non enregistré', 'Vérifie ta connexion et réessaie.');
+      return;
+    }
+    if (oui) enregistrerTelephone(profil.id, true);
+    onModifie();
+  };
+
+  /** La première fois, l'iPhone pose la question. Ensuite, ça se passe dans ses réglages. */
+  const reglerNotifications = async () => {
+    if (await jamaisDemande()) await enregistrerTelephone(profil.id, true);
+    else Linking.openSettings().catch(() => {});
+  };
 
   const seDeconnecter = () => Alert.alert('Se déconnecter ?', undefined, [
     { text: 'Annuler', style: 'cancel' },
@@ -118,7 +139,15 @@ export default function SettingsScreen({ profil, onBack, onModifie }: Props) {
 
             <View>
               {profil.is_admin && ligne('shield-check', 'Administration', () => setPage('admin'))}
-              {ligne('bell', 'Notifications', () => { Linking.openSettings().catch(() => {}); })}
+              {ligne('bell', 'Notifications', reglerNotifications)}
+              <View style={styles.ligne}>
+                <Icone nom="seal-check" taille={24} />
+                <View style={{ flex: 1 }}>
+                  <Texte>Sorties qui me correspondent</Texte>
+                  <Texte variante="petit" couleur="texteDoux">Me prévenir quand il y en a une nouvelle</Texte>
+                </View>
+                <Switch value={alertes} onValueChange={changerAlertes} trackColor={{ true: c.accent, false: c.filet }} thumbColor={MARQUE.blanc} ios_backgroundColor={c.filet} accessibilityLabel="Me prévenir des nouvelles sorties qui me correspondent" />
+              </View>
               {ligne('lock-simple', 'Confidentialité', () => ouvrir(PAGE_CONFIDENTIALITE))}
               {ligne('file-text', 'Conditions d’utilisation', () => ouvrir(PAGE_CGU))}
             </View>
@@ -151,5 +180,5 @@ const useStyles = creerStyles(c => StyleSheet.create({
   page: { flex: 1, backgroundColor: c.fond },
   contenu: { paddingHorizontal: MARGE, paddingTop: 10, gap: 26 },
   carte: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: RAYONS.carte, backgroundColor: c.surface },
-  ligne: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, borderBottomWidth: 1, borderBottomColor: c.filet },
+  ligne: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.filet },
 }));
