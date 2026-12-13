@@ -158,7 +158,8 @@ export default function DirectChatScreen({ partner, onBack, depuisProfil }: Prop
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.fond }}>
+    // Transparent : pendant le glissement de retour, on voit la page d'en dessous.
+    <View style={{ flex: 1 }}>
       {!profil && <BarreEtat surFondClair={!c.sombre} />}
       <SwipeBack onSwipeBack={onBack}>
         <Discussion

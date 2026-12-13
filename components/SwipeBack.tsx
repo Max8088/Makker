@@ -12,6 +12,9 @@ type Props = {
 
 export default function SwipeBack({ onSwipeBack, children }: Props) {
   const translateX = useRef(new Animated.Value(0)).current;
+  // Le geste est créé une seule fois : on garde la dernière version de la fonction de retour.
+  const retour = useRef(onSwipeBack);
+  retour.current = onSwipeBack;
   const isActive = useRef(false);
 
   const overlayOpacity = translateX.interpolate({
@@ -64,8 +67,10 @@ export default function SwipeBack({ onSwipeBack, children }: Props) {
             duration: 200,
             useNativeDriver: true,
           }).start(() => {
-            translateX.setValue(0);
-            onSwipeBack();
+            // D'abord fermer la page. Si on la remettait en place avant, elle réapparaîtrait le temps d'une image.
+            retour.current();
+            // Si elle reste affichée malgré tout, on la ramène un peu plus tard.
+            setTimeout(() => translateX.setValue(0), 500);
           });
         } else {
           Animated.spring(translateX, {
