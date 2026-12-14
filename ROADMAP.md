@@ -3,7 +3,7 @@
 Backlog et décisions. Mis à jour par Claude à la fin de chaque tâche.
 Tailles : **petit** (moins d'une demi-journée), **moyen** (1 à 2 jours), **gros** (plusieurs jours).
 
-_Dernière mise à jour : 10/12/2026_
+_Dernière mise à jour : 14/12/2026_
 
 ## État des lieux (10/12/2026)
 
@@ -32,6 +32,51 @@ _Dernière mise à jour : 10/12/2026_
 | ~~Mettre en ligne la page `get-app/`~~ (fait le 10/12/2026) ; scanner un flyer pour vérifier | ~~petit~~ |
 | Réactiver le ping anti-pause de la base | petit |
 | **Avant d'annoncer l'app** : supprimer les sorties de test à venir (9, jusqu'au 30/12/2026). Maxime s'en occupe | petit |
+
+## En cours : finir Makker, puis les idées venues de Rovent (14/12/2026)
+
+Une branche par phase, une PR par sujet, captures avant/après. Toute modification de la base :
+migration écrite d'abord, appliquée après l'accord de Maxime.
+
+### Phase 1 : corrections avant la soumission (branche `claude/avant-soumission`)
+
+| Tâche | Taille |
+|---|---|
+| Barre d'état lisible partout (texte clair, apparence sombre, léger fondu sombre sous l'heure sur les photos) ; clavier, sélecteurs de date et alertes sombres | petit |
+| Titres sur 2 lignes au plus, puis « … » (carte, messages, sorties) | petit |
+| Carte : le logo Google reste visible au-dessus des affiches et de la barre (obligation de Google) | petit |
+| Messages : « Lance la discussion » au lieu de « Aucun message » | petit |
+| Profil : les chiffres ne comptent que les sorties passées où l'on a vraiment été (ni à venir, ni générées) | petit |
+| Carte : replier les affiches d'un glissement vers le bas, les rouvrir avec une petite flèche | petit |
+| Réglages : « Noter Makker sur l'App Store » et « Donner mon avis » (table `feedback`) | petit |
+| Sortie à la une : badge « Dans 5 jours » à partir de 2 jours | petit |
+| Exigences d'Apple : vérifier et montrer Signaler, Bloquer, Supprimer mon compte, CGU | petit |
+| Captures App Store au format demandé, avec une phrase courte, et texte « Nouveautés » | moyen |
+| Build TestFlight, puis Maxime soumet à Apple | petit |
+
+### Phase 2 : fonctions inspirées de Rovent, dans cet ordre
+
+| Tâche | Taille |
+|---|---|
+| Sorties répétées (une fois, chaque semaine, toutes les 2 semaines) : une sortie par date, reliées en série, créées 8 semaines à l'avance puis prolongées ; annuler une date ou la série | gros |
+| Calcul automatique : 2 valeurs parmi durée, distance et allure, la 3e se calcule (km/h pour le vélo, min/km à pied) | petit |
+| Point de rendez-vous et tracé réservés aux inscrits, protégés côté serveur (table lisible seulement par les inscrits et l'organisateur) ; avant l'inscription, quartier et cercle de 500 m | moyen |
+| Liste d'attente : quand une place se libère, le premier est inscrit et prévenu | moyen |
+| Matériel (facultatif) et rappel la veille vers 18 h (tâche planifiée Supabase + Edge Function) | moyen |
+| Badge « Organisateur vérifié » pour les clubs et magasins (activé depuis l'Admin) | petit |
+
+### Phase 3 : apparence claire, sombre ou automatique
+
+| Tâche | Taille |
+|---|---|
+| Planche de la version claire (Sorties + Carte) à valider avant de coder | petit |
+| Réglage « Apparence » (Clair / Sombre / Automatique), apparence automatique, carte claire assortie | moyen |
+
+### À ne pas reprendre de Rovent
+
+Pas de posts, de stories ni de fil social. Pas de points, de classement ni de badges de jeu.
+Pas de bannière promotionnelle répétée. Pas de couleur par sport ni par niveau. Pas d'anglais
+dans l'interface.
 
 ## 1. Sécurité des données
 
