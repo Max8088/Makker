@@ -3,6 +3,7 @@ import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { texteHeure, type Brouillon } from '../../lib/brouillon';
+import { RYTHMES } from '../../lib/series';
 import { MARGE, MARQUE, RAYONS, creerStyles, useCouleurs } from '../../theme';
 import Bouton from '../ui/Bouton';
 import Icone from '../ui/Icone';
@@ -18,8 +19,8 @@ const PAS = 15;
 
 type Props = { b: Brouillon; changer: (b: Brouillon) => void };
 
-/** Étape 2 : le jour et l'heure. */
-export default function EtapeQuand({ b, changer }: Props) {
+/** Étape 2 : le jour, l'heure, et à la création, si la sortie se répète. */
+export default function EtapeQuand({ b, changer, nouvelle }: Props & { nouvelle?: boolean }) {
   const c = useCouleurs();
   const styles = useStyles();
   const [choix, setChoix] = useState<'date' | 'time' | null>(null);
@@ -72,6 +73,20 @@ export default function EtapeQuand({ b, changer }: Props) {
         {MOMENTS.map(m => <Puce key={m.nom} titre={m.nom} active={b.minutes === m.minutes} onPress={() => changer({ ...b, minutes: m.minutes })} />)}
       </View>
 
+      {nouvelle && (
+        <View style={styles.repete}>
+          <Texte variante="sousTitre" accessibilityRole="header">Ça se répète ?</Texte>
+          <View style={styles.moments}>
+            {RYTHMES.map(r => <Puce key={r.id} titre={r.nom} active={b.rythme === r.id} onPress={() => changer({ ...b, rythme: r.id })} />)}
+          </View>
+          {b.rythme > 0 && (
+            <Texte variante="petit" couleur="texteDoux">
+              Les dates des 8 prochaines semaines sont publiées tout de suite, puis la série se prolonge toute seule. Chaque date a ses inscrits et sa discussion.
+            </Texte>
+          )}
+        </View>
+      )}
+
       {choix && <Selecteur b={b} mode={choix} changer={changer} fermer={() => setChoix(null)} />}
     </View>
   );
@@ -114,6 +129,7 @@ function Selecteur({ b, mode, changer, fermer }: Props & { mode: 'date' | 'time'
 
 const useStyles = creerStyles(c => StyleSheet.create({
   page: { gap: 18 },
+  repete: { gap: 12, marginTop: 8 },
   bande: { marginHorizontal: -MARGE },
   jours: { paddingHorizontal: MARGE, gap: 8 },
   jour: { width: 64, height: 78, borderRadius: RAYONS.bouton, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center', gap: 4 },

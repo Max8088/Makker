@@ -10,6 +10,8 @@ export type Sortie = {
   niveau: string; description: string; createur_id: string;
   latitude?: number; longitude?: number;
   genre_requis?: string;
+  /** La série dont cette date fait partie (« Chaque semaine »), ou null. */
+  serie_id?: string | null;
 };
 
 export type Personne = { id: string; prenom: string; avatar_url?: string | null };

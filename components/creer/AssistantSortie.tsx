@@ -5,6 +5,7 @@ import { brouillonDepuis, ceQuiManque, depart, ligneEnBase, nouveauBrouillon, te
 import { derniersDeparts, texteLieu, type Lieu } from '../../lib/lieux';
 import { photoDeSortie } from '../../lib/photos';
 import { lireSports, type SportPratique } from '../../lib/profils';
+import { creerSerie, nomRythme } from '../../lib/series';
 import { SPORTS, avecDelai, titreJour, type Sortie } from '../../lib/sorties';
 import { supabase } from '../../lib/supabase';
 import { MARGE, RAYONS, TOUCHE, creerStyles } from '../../theme';
@@ -87,6 +88,15 @@ export default function AssistantSortie({ sortie, onFermer, onEnregistree }: Pro
         ? supabase.from('sorties').update(ligne).eq('id', sortie.id).select().single()
         : supabase.from('sorties').insert({ ...ligne, createur_id: moi, created_at: new Date().toISOString() }).select().single()), 15000);
       if (error) throw error;
+      if (!sortie && b.rythme) {
+        // La première date est publiée : le serveur crée les suivantes.
+        try {
+          await avecDelai(creerSerie((data as Sortie).id, b.rythme), 15000);
+        } catch (e) {
+          console.error('Erreur création de la série:', e);
+          Alert.alert('Sortie publiée', 'Mais les dates suivantes n’ont pas pu être créées. Vérifie ta connexion.');
+        }
+      }
       onEnregistree(data as Sortie);
     } catch (e) {
       console.error('Erreur enregistrement de la sortie:', e);
@@ -148,14 +158,14 @@ export default function AssistantSortie({ sortie, onFermer, onEnregistree }: Pro
             <Icone nom={SPORTS[b.sport].icone} taille={26} poids="gras" />
             <View style={{ flex: 1 }}>
               <Texte variante="nom" numberOfLines={1}>{texteLieu(b.lieu)}</Texte>
-              <Texte variante="petit" couleur="texteDoux">{SPORTS[b.sport].nomLong}{etape === 2 && d ? `, ${titreJour(d).toLowerCase()} à ${texteHeure(b.minutes)}` : ''}</Texte>
+              <Texte variante="petit" couleur="texteDoux">{SPORTS[b.sport].nomLong}{etape === 2 && d ? `, ${titreJour(d).toLowerCase()} à ${texteHeure(b.minutes)}${nomRythme(b.rythme) ? `, ${nomRythme(b.rythme)!.toLowerCase()}` : ''}` : ''}</Texte>
             </View>
             <Icone nom="pencil-simple" taille={21} />
           </View>
         </Pressable>
       )}
       {etape === 0 && <EtapeLieu b={b} changer={changer} departs={departs} />}
-      {etape === 1 && <EtapeQuand b={b} changer={changer} />}
+      {etape === 1 && <EtapeQuand b={b} changer={changer} nouvelle={!sortie} />}
       {etape === 2 && <EtapeDetails b={b} changer={changer} />}
     </FormulaireDefilant>
   );
