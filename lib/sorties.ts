@@ -158,6 +158,13 @@ export async function ajouterInscrits(sorties: Sortie[]): Promise<SortieAffichee
 /** Une sortie reste « à venir » jusqu'à deux heures après son départ. */
 export const estAVenir = (s: Pick<Sortie, 'date_sortie' | 'heure'>) => debutSortie(s).getTime() > Date.now() - 2 * 3600 * 1000;
 
+/**
+ * Une sortie passée que cette personne a vraiment faite : elle y était, et au moins une autre personne aussi.
+ * Une sortie organisée seul, sans aucun inscrit (comme les sorties de test), ne compte pas.
+ */
+export const sortieFaite = (s: SortieAffichee, qui: string) =>
+  !estAVenir(s) && s.inscrits.some(p => p.id === qui) && s.inscrits.some(p => p.id !== qui);
+
 /** Toutes les sorties d'une personne, passées et à venir : celles qu'elle organise et celles qu'elle a rejointes. */
 export async function sortiesDe(qui: string): Promise<Sortie[]> {
   const [creees, parts] = await Promise.all([
