@@ -42,17 +42,19 @@ migration écrite d'abord, appliquée après l'accord de Maxime.
 
 | Tâche | Taille |
 |---|---|
-| Barre d'état lisible partout (texte clair, apparence sombre, léger fondu sombre sous l'heure sur les photos) ; clavier, sélecteurs de date et alertes sombres | petit |
-| Titres sur 2 lignes au plus, puis « … » (carte, messages, sorties) | petit |
-| Carte : le logo Google reste visible au-dessus des affiches et de la barre (obligation de Google) | petit |
-| Messages : « Lance la discussion » au lieu de « Aucun message » | petit |
-| Profil : les chiffres ne comptent que les sorties passées où l'on a vraiment été (ni à venir, ni générées) | petit |
-| Carte : replier les affiches d'un glissement vers le bas, les rouvrir avec une petite flèche | petit |
-| Réglages : « Noter Makker sur l'App Store » et « Donner mon avis » (table `feedback`) | petit |
-| Sortie à la une : badge « Dans 5 jours » à partir de 2 jours | petit |
-| Exigences d'Apple : vérifier et montrer Signaler, Bloquer, Supprimer mon compte, CGU | petit |
-| Captures App Store au format demandé, avec une phrase courte, et texte « Nouveautés » | moyen |
+| ~~Barre d'état lisible partout (texte clair, apparence sombre, léger fondu sombre sous l'heure sur les photos) ; clavier, sélecteurs de date et alertes sombres~~ (fait le 14/12/2026) | ~~petit~~ |
+| ~~Titres sur 2 lignes au plus, puis « … » (carte, messages, sorties)~~ (fait le 14/12/2026) | ~~petit~~ |
+| ~~Carte : le logo Google reste visible au-dessus des affiches et de la barre (obligation de Google)~~ (fait le 14/12/2026) | ~~petit~~ |
+| ~~Messages : « Lance la discussion » au lieu de « Aucun message »~~ (fait le 14/12/2026) | ~~petit~~ |
+| ~~Profil : les chiffres ne comptent que les sorties passées où l'on a vraiment été (ni à venir, ni générées)~~ (fait le 14/12/2026) | ~~petit~~ |
+| ~~Carte : replier les affiches d'un glissement vers le bas, les rouvrir avec une petite flèche~~ (fait le 14/12/2026) | ~~petit~~ |
+| ~~Réglages : « Noter Makker sur l'App Store » et « Donner mon avis » (table `feedback`)~~ (fait le 14/12/2026) | ~~petit~~ |
+| ~~Sortie à la une : badge « Dans 5 jours » à partir de 2 jours~~ (fait le 14/12/2026) | ~~petit~~ |
+| ~~Exigences d'Apple : vérifier et montrer Signaler, Bloquer, Supprimer mon compte, CGU~~ (fait le 14/12/2026) | ~~petit~~ |
+| ~~Captures App Store au format demandé, avec une phrase courte, et texte « Nouveautés »~~ (fait le 14/12/2026) | ~~moyen~~ |
 | Build TestFlight, puis Maxime soumet à Apple | petit |
+| Appliquer la migration `20261214000100_avis.sql` (table `feedback`), avec l'accord de Maxime | petit |
+| Remplacer la capture App Store de la carte par une vraie capture d'iPhone (la carte du banc d'essai est une imitation) | petit |
 
 ### Phase 2 : fonctions inspirées de Rovent, dans cet ordre
 
@@ -69,7 +71,8 @@ migration écrite d'abord, appliquée après l'accord de Maxime.
 
 | Tâche | Taille |
 |---|---|
-| Planche de la version claire (Sorties + Carte) à valider avant de coder | petit |
+| ~~Planche de la version claire (Sorties + Carte)~~ (faite le 14/12/2026, planche 9, à valider) | ~~petit~~ |
+| Au codage : sur les photos en haut d'écran, garder l'heure claire en apparence claire (le fondu est sombre) | petit |
 | Réglage « Apparence » (Clair / Sombre / Automatique), apparence automatique, carte claire assortie | moyen |
 
 ### À ne pas reprendre de Rovent
