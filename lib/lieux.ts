@@ -1,3 +1,4 @@
+import { chargerRdvs } from './rdv';
 import { supabase } from './supabase';
 
 export type Lieu = {
@@ -55,12 +56,15 @@ export async function chercherLieux(texte: string, signal: AbortSignal): Promise
 
 /** Les derniers points de départ choisis par cette personne, pour repartir du même endroit en un geste. */
 export async function derniersDeparts(moi: string): Promise<Lieu[]> {
-  const { data, error } = await supabase.from('sorties').select('lieu, latitude, longitude, date_sortie').eq('createur_id', moi);
+  const { data, error } = await supabase.from('sorties').select('id, date_sortie').eq('createur_id', moi);
   if (error) throw error;
+  // L'adresse exacte est rangée à part (seuls les inscrits et l'organisateur la lisent).
+  const exactes = await chargerRdvs((data ?? []).map(s => s.id));
   const jour = (t: string) => t.split('/').reverse().join('');
   const vus = new Set<string>();
   return (data ?? [])
-    .filter(s => s.lieu && s.latitude && s.longitude)
+    .map(s => ({ date_sortie: s.date_sortie as string, lieu: exactes.get(s.id)?.lieu ?? '', latitude: exactes.get(s.id)?.latitude, longitude: exactes.get(s.id)?.longitude }))
+    .filter((s): s is { date_sortie: string; lieu: string; latitude: number; longitude: number } => !!s.lieu && !!s.latitude && !!s.longitude)
     .sort((a, b) => jour(b.date_sortie ?? '').localeCompare(jour(a.date_sortie ?? '')))
     .filter(s => !vus.has(s.lieu) && vus.add(s.lieu))
     .slice(0, 3)

@@ -10,6 +10,8 @@ export const MARQUE = {
   voile: 'rgba(16,17,38,0.72)',
   /** Bouton posé sur un bandeau violet. */
   voileLeger: 'rgba(16,17,38,0.28)',
+  /** Zone sur une carte : le cercle du point de départ, avant l'inscription. */
+  zone: 'rgba(82,70,229,0.22)',
   /** Assombrit la page derrière une feuille. */
   ombre: 'rgba(0,0,0,0.55)',
 } as const;

@@ -16,6 +16,7 @@ import {
 import { useConversationOuverte } from '../lib/conversationOuverte';
 import { photoDeSortie } from '../lib/photos';
 import { ajouterInscrits, avecDelai, debutSortie, heureCourte, places, seRetirer, titreJour, titreSortie, type Personne, type Sortie, type SortieAffichee } from '../lib/sorties';
+import { chargerRdv } from '../lib/rdv';
 import { demanderSuppression } from '../lib/series';
 import { supabase } from '../lib/supabase';
 import { envoyerFichier } from '../lib/upload';
@@ -35,6 +36,13 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
   const [sortie, setSortie] = useState<SortieAffichee>(() => ({ inscrits: [], ...brute, debut: debutSortie(brute) }));
   const [messages, setMessages] = useState<MessageChat[]>([]);
   const [personnes, setPersonnes] = useState<Record<string, Personne>>({});
+  /** Le point de rendez-vous exact : on est dans le groupe, donc inscrit (ou organisateur). */
+  const [rdvLieu, setRdvLieu] = useState<string | null>(null);
+  useEffect(() => {
+    let actif = true;
+    chargerRdv(brute.id).then(r => { if (actif) setRdvLieu(r?.lieu || null); }).catch(e => console.error('Erreur point de départ:', e));
+    return () => { actif = false; };
+  }, [brute.id]);
   const [moi, setMoi] = useState<string | null>(null);
   const [chargement, setChargement] = useState(true);
   const [envoiMedia, setEnvoiMedia] = useState(false);
@@ -229,7 +237,7 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
   );
 
   const jour = titreJour(sortie.debut);
-  const lieu = (sortie.lieu_rencontre || sortie.lieu || '').split(', ')[0];
+  const lieu = (rdvLieu || sortie.lieu_rencontre || sortie.lieu || '').split(', ')[0];
 
   const entete = (
     <>
