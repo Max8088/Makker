@@ -46,7 +46,6 @@ export default function FeedScreen() {
   const [rafraichit, setRafraichit] = useState(false);
   const [inscription, setInscription] = useState<string | null>(null);
   const [defile, setDefile] = useState(false);
-  const [photoAffichee, setPhotoAffichee] = useState(false);
   const [voirFiltres, setVoirFiltres] = useState(false);
   const [voirNotifs, setVoirNotifs] = useState(false);
   const [ouverte, setOuverte] = useState<Sortie | null>(null);
@@ -141,8 +140,6 @@ export default function FeedScreen() {
 
   const aucune = statut === 'pret' && visibles.length === 0;
   const photo = affiche ? photoDeSortie(affiche) : aucune ? PHOTO_ACCUEIL : null;
-  const hautClair = photo ? !!photo.hautClair && (photoAffichee || !c.sombre) : !c.sombre;
-  const enFondClair = defile ? !c.sombre : hautClair;
 
   const actions = (
     <View style={[styles.actions, { top: haut + 6 }]} pointerEvents="box-none">
@@ -165,11 +162,11 @@ export default function FeedScreen() {
         <AfficheSortie
           sortie={affiche} moi={moi} largeur={largeur} hauteurPhoto={hauteurPhoto} haut={haut}
           enCours={inscription === affiche.id} onOuvrir={() => setOuverte(affiche)} onRejoindre={() => jeViens(affiche)}
-          onPhotoAffichee={setPhotoAffichee}
+         
         />
       ) : aucune ? (
         <>
-          <PhotoCadree photo={PHOTO_ACCUEIL} largeur={largeur} hauteur={Math.round(hauteurEcran * 0.46)} onAffichee={setPhotoAffichee} />
+          <PhotoCadree photo={PHOTO_ACCUEIL} largeur={largeur} hauteur={Math.round(hauteurEcran * 0.46)} />
           <View style={styles.vide}>
             <Texte variante="affiche" couleur="surAccent">Aucune sortie{'\n'}pour l’instant</Texte>
             <Texte variante="corps" couleur="surAccentDoux" style={styles.videTexte}>
@@ -215,7 +212,7 @@ export default function FeedScreen() {
 
   return (
     <View style={styles.page}>
-      {!ouverte && <BarreEtat surFondClair={enFondClair || voirNotifs} />}
+      {!ouverte && <BarreEtat surFondClair={!c.sombre} />}
       <SectionList
         sections={sections}
         keyExtractor={s => s.id}

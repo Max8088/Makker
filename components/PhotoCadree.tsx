@@ -49,6 +49,16 @@ export default function PhotoCadree({ photo, largeur, hauteur, mini, sport, onAf
   );
 }
 
+/** Léger fondu sombre sous l'heure et la batterie, pour qu'elles restent lisibles sur une photo claire. */
+export function FonduHaut({ haut }: { haut: number }) {
+  return (
+    <Image
+      source={require('../assets/fondu-haut.png')} resizeMode="stretch" pointerEvents="none" accessibilityIgnoresInvertColors
+      style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: haut + 44 }}
+    />
+  );
+}
+
 type PropsEntete = Omit<Props, 'mini' | 'style'> & {
   /** Hauteur réservée à l'heure et à la batterie, en haut de l'iPhone. */
   haut: number;
@@ -59,7 +69,14 @@ type PropsEntete = Omit<Props, 'mini' | 'style'> & {
  * Sinon elle commence sous l'heure, sur une bande navy : l'heure reste toujours lisible.
  */
 export function PhotoEntete({ haut, ...props }: PropsEntete) {
-  if (!props.photo || props.photo.hautClair) return <PhotoCadree {...props} />;
+  if (!props.photo || props.photo.hautClair) {
+    return (
+      <View>
+        <PhotoCadree {...props} />
+        <FonduHaut haut={haut} />
+      </View>
+    );
+  }
   return (
     <View style={{ backgroundColor: MARQUE.navy, paddingTop: haut }}>
       <PhotoCadree {...props} hauteur={props.hauteur - haut} />

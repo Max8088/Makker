@@ -46,7 +46,7 @@ export function debutSortie(s: Pick<Sortie, 'date_sortie' | 'heure'>): Date {
 }
 
 const minuit = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const joursAvant = (d: Date) => Math.round((minuit(d).getTime() - minuit(new Date()).getTime()) / 86400000);
+export const joursAvant = (d: Date) => Math.round((minuit(d).getTime() - minuit(new Date()).getTime()) / 86400000);
 
 /** « 9 h », « 9 h 30 » (avec des espaces insécables). */
 export const heureCourte = (d: Date) =>
@@ -60,6 +60,12 @@ export function titreJour(d: Date): string {
   const auj = new Date();
   const memeMois = d.getMonth() === auj.getMonth() && d.getFullYear() === auj.getFullYear();
   return `${JOURS[d.getDay()]} ${d.getDate()}${memeMois ? '' : ` ${MOIS[d.getMonth()]}`}`;
+}
+
+/** « Dans 5 jours », à partir de 2 jours : « Aujourd'hui » et « Demain » sont déjà dans le titre. */
+export function compteARebours(d: Date): string | null {
+  const n = joursAvant(d);
+  return n >= 2 ? `Dans ${n} jours` : null;
 }
 
 /** « Dim. 13 », « Sam. 2 janv. » */
@@ -157,6 +163,13 @@ export async function ajouterInscrits(sorties: Sortie[]): Promise<SortieAffichee
 
 /** Une sortie reste « à venir » jusqu'à deux heures après son départ. */
 export const estAVenir = (s: Pick<Sortie, 'date_sortie' | 'heure'>) => debutSortie(s).getTime() > Date.now() - 2 * 3600 * 1000;
+
+/**
+ * Une sortie passée que cette personne a vraiment faite : elle y était, et au moins une autre personne aussi.
+ * Une sortie organisée seul, sans aucun inscrit (comme les sorties de test), ne compte pas.
+ */
+export const sortieFaite = (s: SortieAffichee, qui: string) =>
+  !estAVenir(s) && s.inscrits.some(p => p.id === qui) && s.inscrits.some(p => p.id !== qui);
 
 /** Toutes les sorties d'une personne, passées et à venir : celles qu'elle organise et celles qu'elle a rejointes. */
 export async function sortiesDe(qui: string): Promise<Sortie[]> {

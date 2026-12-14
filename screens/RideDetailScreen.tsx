@@ -40,7 +40,6 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
   const [enCours, setEnCours] = useState(false);
   const [profil, setProfil] = useState<string | null>(null);
   const [modifier, setModifier] = useState(false);
-  const [photoAffichee, setPhotoAffichee] = useState(false);
   const [defile, setDefile] = useState(false);
 
   const monte = useRef(true);
@@ -147,7 +146,7 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
   return (
     <SwipeBack onSwipeBack={onBack}>
       <View style={styles.page}>
-        <BarreEtat surFondClair={defile || !photo ? !c.sombre : !!photo.hautClair && (photoAffichee || !c.sombre)} />
+        <BarreEtat surFondClair={!c.sombre} />
         <ScrollView
           contentContainerStyle={{ paddingBottom: 128 + bas }} bounces={false} scrollEventThrottle={32}
           onScroll={e => {
@@ -155,7 +154,7 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
             if (passe !== defile) setDefile(passe);
           }}
         >
-          <PhotoEntete photo={photo} sport={sortie.sport} largeur={largeur} hauteur={hauteurPhoto} haut={haut} onAffichee={setPhotoAffichee} />
+          <PhotoEntete photo={photo} sport={sortie.sport} largeur={largeur} hauteur={hauteurPhoto} haut={haut} />
 
           <View style={styles.bandeau}>
             <View style={styles.sport}>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { NOMS_ETATS, etatSortie, infosSport, places, resume, titreAffiche, titreSortie, type SortieAffichee } from '../lib/sorties';
+import { NOMS_ETATS, compteARebours, etatSortie, infosSport, places, resume, titreAffiche, titreSortie, type SortieAffichee } from '../lib/sorties';
 import { photoDeSortie } from '../lib/photos';
 import { MARGE, MARQUE, creerStyles } from '../theme';
 import { PileAvatars } from './Avatars';
@@ -27,14 +27,20 @@ export default function AfficheSortie({ sortie, moi, largeur, hauteurPhoto, haut
   const styles = useStyles();
   const etat = etatSortie(sortie, moi);
   const quand = titreAffiche(sortie.debut);
+  const rebours = compteARebours(sortie.debut);
   return (
     <View>
       <Pressable
         onPress={onOuvrir}
         accessibilityRole="button"
-        accessibilityLabel={`${quand}. ${titreSortie(sortie)}. ${resume(sortie)}. ${places(sortie)}`}
+        accessibilityLabel={`${quand}${rebours ? `, ${rebours.toLowerCase()}` : ''}. ${titreSortie(sortie)}. ${resume(sortie)}. ${places(sortie)}`}
       >
         <PhotoEntete photo={photoDeSortie(sortie)} sport={sortie.sport} largeur={largeur} hauteur={hauteurPhoto} haut={haut} onAffichee={onPhotoAffichee} />
+        {rebours && (
+          <View style={[styles.rebours, { top: hauteurPhoto - 46 }]}>
+            <Texte variante="detailFort" couleur="surAccent" maxFontSizeMultiplier={1.1}>{rebours}</Texte>
+          </View>
+        )}
         <View style={styles.bandeau}>
           <Texte variante="affiche" couleur="surAccent" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{quand}</Texte>
           <Texte variante="corpsFort" couleur="surAccent" numberOfLines={2} style={styles.titre}>{titreSortie(sortie)}</Texte>
@@ -59,6 +65,7 @@ export default function AfficheSortie({ sortie, moi, largeur, hauteurPhoto, haut
 }
 
 const useStyles = creerStyles(c => StyleSheet.create({
+  rebours: { position: 'absolute', left: MARGE, height: 32, borderRadius: 16, paddingHorizontal: 13, justifyContent: 'center', backgroundColor: MARQUE.voile },
   bandeau: { backgroundColor: c.accent, paddingHorizontal: MARGE, paddingTop: 14 },
   titre: { marginTop: 6 },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5 },

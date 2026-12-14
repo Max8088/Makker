@@ -7,7 +7,7 @@ import { PileAvatars } from './Avatars';
 import PhotoCadree from './PhotoCadree';
 import Texte from './ui/Texte';
 
-export const HAUTEUR_CARTE = 146;
+export const HAUTEUR_CARTE = 158;
 
 /** Une sortie en petite affiche, en bas de la carte. */
 export default function CarteSortie({ sortie, moi, largeur, onOuvrir }: { sortie: SortieAffichee; moi: string | null; largeur: number; onOuvrir: () => void }) {
@@ -27,7 +27,7 @@ export default function CarteSortie({ sortie, moi, largeur, onOuvrir }: { sortie
       </View>
       <View style={styles.infos}>
         <Texte variante="sousTitre" couleur="surAccent" numberOfLines={1}>{quand}</Texte>
-        <Texte variante="nom" couleur="surAccent" numberOfLines={1}>{titreSortie(sortie)}</Texte>
+        <Texte variante="nom" couleur="surAccent" numberOfLines={2}>{titreSortie(sortie)}</Texte>
         <Texte variante="detail" couleur="surAccentDoux" numberOfLines={1}>{resume(sortie)}</Texte>
         <View style={styles.qui}>
           <PileAvatars personnes={sortie.inscrits} taille={24} max={3} contour={styles.carte.backgroundColor} />
@@ -42,6 +42,6 @@ const useStyles = creerStyles(c => StyleSheet.create({
   carte: { height: HAUTEUR_CARTE, borderRadius: RAYONS.carte, overflow: 'hidden', flexDirection: 'row', backgroundColor: c.accent },
   bande: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: MARQUE.navy },
   bandeTexte: { color: MARQUE.blanc, fontSize: 12.5, fontFamily: POLICES.texteFort, lineHeight: 16 },
-  infos: { flex: 1, paddingHorizontal: 15, paddingTop: 14, paddingBottom: 13, gap: 4 },
+  infos: { flex: 1, paddingHorizontal: 15, paddingTop: 13, paddingBottom: 12, gap: 3 },
   qui: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 'auto' },
 }));

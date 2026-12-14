@@ -9,7 +9,7 @@ import { styleCarte } from '../theme/carte';
  * Google Maps demande une clé, mise dans l'app au moment du build (voir app.config.js). Une version fabriquée sans
  * elle garde le plan d'Apple : demander Google sans la clé ferait planter l'app.
  */
-const GOOGLE = Platform.OS === 'android' || Constants.expoConfig?.extra?.carteGoogle === true;
+export const GOOGLE = Platform.OS === 'android' || Constants.expoConfig?.extra?.carteGoogle === true;
 
 /** Toutes les cartes de l'app passent par ici, pour avoir le même plan aux couleurs de Makker. */
 export default function Carte({ ref, ...reste }: MapViewProps & { ref?: React.Ref<MapView> }) {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,10 +17,18 @@ import { supabase } from '../lib/supabase';
 import { MARGE, MARQUE, RAYONS, creerStyles, useCouleurs } from '../theme';
 import type { NomIcone } from '../theme/icones';
 import AdminScreen from './AdminScreen';
+import AvisScreen from './AvisScreen';
 import EditProfileScreen from './EditProfileScreen';
 
 const PAGE_CONFIDENTIALITE = 'https://max8088.github.io/Makker/';
 const PAGE_CGU = 'https://max8088.github.io/Makker/cgu.html';
+/**
+ * Page « Écrire un avis » de la fiche Makker. Apple demande qu'un bouton ouvre cette page : la petite fenêtre de note
+ * intégrée (expo-store-review) peut ne rien afficher quand on la demande sur un toucher.
+ */
+const NOTER = Platform.OS === 'android'
+  ? 'https://play.google.com/store/apps/details?id=com.maximegilardone.makker&showAllReviews=true'
+  : 'https://apps.apple.com/app/id6795246437?action=write-review';
 
 type Props = { profil: Profil; onBack: () => void; onModifie: () => void };
 
@@ -29,7 +37,7 @@ export default function SettingsScreen({ profil, onBack, onModifie }: Props) {
   const styles = useStyles();
   const bas = useSafeAreaInsets().bottom;
   useBarreMasquee();
-  const [page, setPage] = useState<'modifier' | 'admin' | null>(null);
+  const [page, setPage] = useState<'modifier' | 'admin' | 'avis' | null>(null);
   const [suppression, setSuppression] = useState(false);
   const [alertes, setAlertes] = useState(profil.alertes_sorties !== false);
 
@@ -153,6 +161,16 @@ export default function SettingsScreen({ profil, onBack, onModifie }: Props) {
             </View>
 
             <View>
+              {ligne('star', Platform.OS === 'android' ? 'Noter Makker sur le Play Store' : 'Noter Makker sur l’App Store', () => {
+                Linking.openURL(NOTER).catch(e => console.error('Erreur ouverture de la fiche:', e));
+              })}
+              {ligne('chat-circle-text', 'Donner mon avis', () => setPage('avis'))}
+              <Texte variante="petit" couleur="texteDoux" style={styles.note}>
+                Ton avis arrive directement chez nous. Ta note aide les autres sportifs à nous trouver.
+              </Texte>
+            </View>
+
+            <View>
               {ligne('sign-out', 'Se déconnecter', seDeconnecter, suppression)}
               {ligne('trash', suppression ? 'Suppression en cours' : 'Supprimer mon compte', demanderSuppression, suppression)}
             </View>
@@ -164,6 +182,11 @@ export default function SettingsScreen({ profil, onBack, onModifie }: Props) {
       {page === 'modifier' && (
         <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
           <EditProfileScreen profil={profil} onBack={() => setPage(null)} onModifie={onModifie} />
+        </View>
+      )}
+      {page === 'avis' && (
+        <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+          <AvisScreen onBack={() => setPage(null)} />
         </View>
       )}
       {page === 'admin' && (
@@ -182,5 +205,6 @@ const useStyles = creerStyles(c => StyleSheet.create({
   page: { flex: 1, backgroundColor: c.fond },
   contenu: { paddingHorizontal: MARGE, paddingTop: 10, gap: 26 },
   carte: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: RAYONS.carte, backgroundColor: c.surface },
+  note: { marginTop: 10 },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.filet },
 }));

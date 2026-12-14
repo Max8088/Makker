@@ -133,13 +133,13 @@ export default function MessagesScreen({ onConversationsUpdated }: Props) {
       {x.vignette}
       <View style={styles.infos}>
         <View style={styles.rang}>
-          <Texte variante="nom" numberOfLines={1} style={styles.souple}>{x.titre}</Texte>
+          <Texte variante="nom" numberOfLines={2} style={styles.souple}>{x.titre}</Texte>
           {x.dernier && <Texte variante="petit" couleur={x.nonLus > 0 ? 'texte' : 'texteDoux'}>{quand(x.dernier.quand)}</Texte>}
         </View>
         {x.sousTitre && <Texte variante="petit" couleur="texteDoux" numberOfLines={1}>{x.sousTitre}</Texte>}
         <View style={styles.rang}>
           <Texte variante={x.nonLus > 0 ? 'detailFort' : 'detail'} couleur={x.nonLus > 0 ? 'texte' : 'texteDoux'} numberOfLines={1} style={styles.souple}>
-            {x.dernier?.texte ?? 'Aucun message'}
+            {x.dernier?.texte ?? 'Lance la discussion'}
           </Texte>
           {x.nonLus > 0 && (
             <View style={styles.badge}>

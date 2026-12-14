@@ -45,7 +45,6 @@ export default function OnboardingScreen({ onFinish }: { onFinish: (arrivee?: Ar
   const [envoiPhoto, setEnvoiPhoto] = useState(false);
   const [enCours, setEnCours] = useState(false);
   const [sorties, setSorties] = useState<SortieAffichee[] | null>(null);
-  const [photoAffichee, setPhotoAffichee] = useState(false);
 
   const monte = useRef(true);
   useEffect(() => {
@@ -137,9 +136,9 @@ export default function OnboardingScreen({ onFinish }: { onFinish: (arrivee?: Ar
     const image = choisis[0] ? photoDeSport(choisis[0]) : PHOTO_ACCUEIL;
     return (
       <View style={styles.page}>
-        <StatusBar style={photoAffichee && image.hautClair ? 'dark' : 'light'} />
+        <StatusBar style="light" />
         <ScrollView contentContainerStyle={{ paddingBottom: 150 + bas }} bounces={false}>
-          <PhotoEntete photo={image} largeur={largeur} hauteur={196 + haut} haut={haut} onAffichee={setPhotoAffichee} />
+          <PhotoEntete photo={image} largeur={largeur} hauteur={196 + haut} haut={haut} />
           <View style={styles.bandeau}>
             <Texte variante="affiche" couleur="surAccent" accessibilityRole="header">C’est parti,{'\n'}{prenom.trim()}</Texte>
             <Texte couleur="surAccentDoux">{sorties ? texteSorties(pourMoi, choisis) : 'On cherche tes sorties…'}</Texte>
