@@ -11,7 +11,7 @@ import BoutonRond from '../components/ui/BoutonRond';
 import Icone from '../components/ui/Icone';
 import Texte from '../components/ui/Texte';
 import { bloquer, chargerProfil, debloquer, estBloque, jourMois, moisAnnee, pratique, signalerProfil, type ProfilPublic } from '../lib/profils';
-import { ajouterInscrits, avecDelai, estAVenir, infosSport, sortiesDe, titreSortie, type Sortie, type SortieAffichee } from '../lib/sorties';
+import { ajouterInscrits, avecDelai, estAVenir, infosSport, sortieFaite, sortiesDe, titreSortie, type Sortie, type SortieAffichee } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
 import { MARGE, RAYONS, creerStyles, useCouleurs } from '../theme';
 import type { NomIcone } from '../theme/icones';
@@ -88,7 +88,7 @@ export default function PublicProfileScreen({ userId, onBack }: Props) {
 
   const cestMoi = moi === userId;
   const prenom = profil.prenom;
-  const passees = sorties.filter(s => !estAVenir(s)).sort((a, b) => b.debut.getTime() - a.debut.getTime());
+  const passees = sorties.filter(s => sortieFaite(s, userId)).sort((a, b) => b.debut.getTime() - a.debut.getTime());
   const aVenir = sorties.filter(estAVenir).sort((a, b) => a.debut.getTime() - b.debut.getTime());
   const ensemble = cestMoi ? [] : passees.filter(s => s.inscrits.some(x => x.id === moi));
 

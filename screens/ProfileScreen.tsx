@@ -12,7 +12,7 @@ import Icone from '../components/ui/Icone';
 import Texte from '../components/ui/Texte';
 import { NIVEAUX } from '../lib/niveaux';
 import { bilan, chargerMonProfil, lireSports, milliers, type Profil } from '../lib/profils';
-import { ajouterInscrits, avecDelai, estAVenir, infosSport, sortiesDe, type Sortie, type SortieAffichee } from '../lib/sorties';
+import { ajouterInscrits, avecDelai, estAVenir, infosSport, sortieFaite, sortiesDe, type Sortie, type SortieAffichee } from '../lib/sorties';
 import { supabase } from '../lib/supabase';
 import { MARGE, TOUCHE, creerStyles, useCouleurs } from '../theme';
 import RideDetailScreen from './RideDetailScreen';
@@ -50,12 +50,12 @@ export default function ProfileScreen() {
       const { data: { session } } = await avecDelai(supabase.auth.getSession());
       if (!session) throw new Error('Connexion indisponible');
       const id = session.user.id;
-      const [p, sorties] = await avecDelai(Promise.all([chargerMonProfil(id), sortiesDe(id)]));
-      const prochaines = await avecDelai(ajouterInscrits(sorties.filter(estAVenir)));
+      const [p, sorties] = await avecDelai(Promise.all([chargerMonProfil(id), sortiesDe(id).then(ajouterInscrits)]));
       if (!monte.current) return;
       setProfil(p);
-      setPassees(sorties.filter(s => !estAVenir(s)));
-      setAVenir(prochaines.sort((a, b) => a.debut.getTime() - b.debut.getTime()));
+      // Les chiffres ne comptent que les sorties passées vraiment faites avec quelqu'un.
+      setPassees(sorties.filter(s => sortieFaite(s, id)));
+      setAVenir(sorties.filter(estAVenir).sort((a, b) => a.debut.getTime() - b.debut.getTime()));
       setErreur(false);
     } catch (e) {
       console.error('Erreur chargement du profil:', e);
