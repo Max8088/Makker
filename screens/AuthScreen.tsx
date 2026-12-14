@@ -4,7 +4,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import PhotoCadree from '../components/PhotoCadree';
+import PhotoCadree, { FonduHaut } from '../components/PhotoCadree';
 import Bouton from '../components/ui/Bouton';
 import Champ from '../components/ui/Champ';
 import FormulaireDefilant from '../components/ui/FormulaireDefilant';
@@ -46,7 +46,6 @@ export default function AuthScreen() {
   const [enCours, setEnCours] = useState<'apple' | 'google' | 'email' | null>(null);
   const [apple, setApple] = useState(false);
   const [panneau, setPanneau] = useState(0);
-  const [photoAffichee, setPhotoAffichee] = useState(false);
 
   useEffect(() => {
     if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setApple).catch(() => {});
@@ -119,8 +118,9 @@ export default function AuthScreen() {
   if (page === 'accueil') {
     return (
       <View style={styles.accueil}>
-        <StatusBar style={photoAffichee ? 'dark' : 'light'} />
-        {panneau > 0 && <PhotoCadree photo={photoDeSport('route')} largeur={largeur} hauteur={Math.max(160, hauteur - panneau + 1)} onAffichee={setPhotoAffichee} />}
+        <StatusBar style="light" />
+        {panneau > 0 && <PhotoCadree photo={photoDeSport('route')} largeur={largeur} hauteur={Math.max(160, hauteur - panneau + 1)} />}
+        <FonduHaut haut={haut} />
         <View style={[styles.panneau, { paddingBottom: Math.max(bas, 14) + 6 }]} onLayout={e => setPanneau(e.nativeEvent.layout.height)}>
           <Texte variante="affiche" couleur="surAccent" style={styles.devise} accessibilityRole="header">Ensemble,{'\n'}plus loin</Texte>
           <Texte variante="corps" couleur="surAccentDoux" style={styles.promesse}>Vélo, trail, running : trouve avec qui sortir, près de Lyon.</Texte>
