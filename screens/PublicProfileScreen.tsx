@@ -142,7 +142,7 @@ export default function PublicProfileScreen({ userId, onBack }: Props) {
 
   return (
     <View style={styles.cadre}>
-      {!ecrire && !ouverte && <BarreEtat surFondClair={defile ? !c.sombre : !!photo.hautClair && (photoAffichee || !c.sombre)} />}
+      {!ecrire && !ouverte && <BarreEtat surFondClair={!c.sombre} />}
       <SwipeBack onSwipeBack={onBack}>
         <View style={styles.page}>
           <ScrollView

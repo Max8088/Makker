@@ -215,7 +215,7 @@ export default function FeedScreen() {
 
   return (
     <View style={styles.page}>
-      {!ouverte && <BarreEtat surFondClair={enFondClair || voirNotifs} />}
+      {!ouverte && <BarreEtat surFondClair={!c.sombre} />}
       <SectionList
         sections={sections}
         keyExtractor={s => s.id}

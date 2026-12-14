@@ -147,7 +147,7 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
   return (
     <SwipeBack onSwipeBack={onBack}>
       <View style={styles.page}>
-        <BarreEtat surFondClair={defile || !photo ? !c.sombre : !!photo.hautClair && (photoAffichee || !c.sombre)} />
+        <BarreEtat surFondClair={!c.sombre} />
         <ScrollView
           contentContainerStyle={{ paddingBottom: 128 + bas }} bounces={false} scrollEventThrottle={32}
           onScroll={e => {

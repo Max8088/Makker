@@ -98,7 +98,7 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.page}>
-      {!ouverte && !reglages && <BarreEtat surFondClair={defile ? !c.sombre : !!photo.hautClair && (photoAffichee || !c.sombre)} />}
+      {!ouverte && !reglages && <BarreEtat surFondClair={!c.sombre} />}
       <ScrollView
         contentContainerStyle={{ paddingBottom: placeBarre }} scrollEventThrottle={32}
         onScroll={e => {

@@ -137,7 +137,7 @@ export default function OnboardingScreen({ onFinish }: { onFinish: (arrivee?: Ar
     const image = choisis[0] ? photoDeSport(choisis[0]) : PHOTO_ACCUEIL;
     return (
       <View style={styles.page}>
-        <StatusBar style={photoAffichee && image.hautClair ? 'dark' : 'light'} />
+        <StatusBar style="light" />
         <ScrollView contentContainerStyle={{ paddingBottom: 150 + bas }} bounces={false}>
           <PhotoEntete photo={image} largeur={largeur} hauteur={196 + haut} haut={haut} onAffichee={setPhotoAffichee} />
           <View style={styles.bandeau}>
