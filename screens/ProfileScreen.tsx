@@ -10,7 +10,6 @@ import Bouton from '../components/ui/Bouton';
 import BoutonRond from '../components/ui/BoutonRond';
 import Icone from '../components/ui/Icone';
 import Texte from '../components/ui/Texte';
-import { photoDeProfil } from '../lib/photos';
 import { NIVEAUX } from '../lib/niveaux';
 import { bilan, chargerMonProfil, lireSports, milliers, type Profil } from '../lib/profils';
 import { ajouterInscrits, avecDelai, estAVenir, infosSport, sortiesDe, type Sortie, type SortieAffichee } from '../lib/sorties';
@@ -38,7 +37,6 @@ export default function ProfileScreen() {
   const [toutes, setToutes] = useState(false);
   const [reglages, setReglages] = useState(false);
   const [ouverte, setOuverte] = useState<Sortie | null>(null);
-  const [photoAffichee, setPhotoAffichee] = useState(false);
   const [defile, setDefile] = useState(false);
 
   const monte = useRef(true);
@@ -94,7 +92,6 @@ export default function ProfileScreen() {
   }
 
   const montrees = toutes ? aVenir : aVenir.slice(0, VISIBLES);
-  const photo = photoDeProfil(profil);
 
   return (
     <View style={styles.page}>
@@ -107,7 +104,7 @@ export default function ProfileScreen() {
         }}
         refreshControl={<RefreshControl refreshing={rafraichit} tintColor={c.accent} progressViewOffset={haut} onRefresh={() => { setRafraichit(true); charger(); }} />}
       >
-        <EnteteProfil profil={profil} onPhotoAffichee={setPhotoAffichee} onAvatar={() => setReglages(true)} />
+        <EnteteProfil profil={profil} onAvatar={() => setReglages(true)} />
 
         <View style={styles.corps}>
           <View style={styles.puces}>

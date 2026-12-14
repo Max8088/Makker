@@ -95,7 +95,7 @@ function Selecteur({ b, mode, changer, fermer }: Props & { mode: 'date' | 'time'
   };
 
   if (Platform.OS === 'android') {
-    return <DateTimePicker value={valeur} mode={mode} is24Hour themeVariant="dark" minimumDate={mode === 'date' ? new Date() : undefined} onValueChange={(_, d) => valider(d)} onDismiss={fermer} />;
+    return <DateTimePicker value={valeur} mode={mode} is24Hour minimumDate={mode === 'date' ? new Date() : undefined} onValueChange={(_, d) => valider(d)} onDismiss={fermer} />;
   }
   return (
     <Modal transparent animationType="slide" onRequestClose={fermer}>

@@ -14,7 +14,7 @@ const AVATAR = 104;
 
 type Props = {
   profil: Pick<ProfilPublic, 'id' | 'prenom' | 'ville' | 'sport_principal' | 'avatar_url'>;
-  onPhotoAffichee: (oui: boolean) => void;
+  onPhotoAffichee?: (oui: boolean) => void;
   /** Sur mon profil : toucher ma photo ouvre les réglages. */
   onAvatar?: () => void;
 };
