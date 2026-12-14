@@ -52,8 +52,8 @@ migration écrite d'abord, appliquée après l'accord de Maxime.
 | ~~Sortie à la une : badge « Dans 5 jours » à partir de 2 jours~~ (fait le 14/12/2026) | ~~petit~~ |
 | ~~Exigences d'Apple : vérifier et montrer Signaler, Bloquer, Supprimer mon compte, CGU~~ (fait le 14/12/2026) | ~~petit~~ |
 | ~~Captures App Store au format demandé, avec une phrase courte, et texte « Nouveautés »~~ (fait le 14/12/2026) | ~~moyen~~ |
-| Build TestFlight, puis Maxime soumet à Apple | petit |
-| Appliquer la migration `20261214000100_avis.sql` (table `feedback`), avec l'accord de Maxime | petit |
+| ~~Build TestFlight~~ (1.2.0 build 12, testé par Maxime le 14/12/2026) ; Maxime soumet à Apple | petit |
+| ~~Appliquer la migration `20261214000100_avis.sql` (table `feedback`)~~ (appliquée par Maxime le 14/12/2026) | ~~petit~~ |
 | Remplacer la capture App Store de la carte par une vraie capture d'iPhone (la carte du banc d'essai est une imitation) | petit |
 
 ### Phase 2 : fonctions inspirées de Rovent, dans cet ordre
@@ -71,7 +71,7 @@ migration écrite d'abord, appliquée après l'accord de Maxime.
 
 | Tâche | Taille |
 |---|---|
-| ~~Planche de la version claire (Sorties + Carte)~~ (faite le 14/12/2026, planche 9, à valider) | ~~petit~~ |
+| ~~Planche de la version claire (Sorties + Carte)~~ (planche 9, validée par Maxime le 14/12/2026) | ~~petit~~ |
 | Au codage : sur les photos en haut d'écran, garder l'heure claire en apparence claire (le fondu est sombre) | petit |
 | Réglage « Apparence » (Clair / Sombre / Automatique), apparence automatique, carte claire assortie | moyen |
 
@@ -166,6 +166,9 @@ dans l'interface.
 - 11/12/2026 : une seule échelle de niveau, Débutant, Intermédiaire, Confirmé, pour les personnes et les
   sorties, avec un repère chiffré par sport (`lib/niveaux.ts`). Un niveau par sport choisi.
 - 11/12/2026 : le nom de famille n'est plus demandé à l'inscription.
+- 14/12/2026 : la version 1.2.0 (build 12) est celle envoyée à Apple. « Noter Makker » ouvre la page d'avis de
+  l'App Store (recommandation d'Apple pour un bouton), sans la fenêtre de note intégrée.
+- 14/12/2026 : planche 9 (apparence claire) validée : Clair, Sombre ou Automatique dans les Réglages.
 - 11/12/2026 : à garder pour Apple : règles à l'accueil et à l'inscription, Signaler (appui long sur un message,
   de groupe ou privé, et menu du profil), Bloquer (menu du profil), Supprimer mon compte (Réglages).
 - 13/12/2026 : version 1.2.0 = toute la refonte. Écran de lancement navy, comme le reste de l'app.
