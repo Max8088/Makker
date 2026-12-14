@@ -128,10 +128,14 @@ export const texteHeure = (minutes: number) => `${Math.floor(minutes / 60)} h ${
 export const texteAllure = (b: Pick<Brouillon, 'sport' | 'allure'>) =>
   (estVelo(b.sport) ? `${b.allure} km/h` : `${Math.floor(b.allure / 60)}’${deux(b.allure % 60)}/km`);
 
-/** Nom proposé : « Footing du soir, Parc de la Tête d'Or ». */
+/**
+ * Nom proposé : « Footing du soir, Villeurbanne ». La commune plutôt que le point de départ : le nom est visible
+ * de tous, alors que le point exact est réservé aux inscrits.
+ */
 export function titrePropose(b: Brouillon): string {
   const sport = { route: 'Sortie vélo', vtt: 'Sortie VTT', trail: 'Trail', running: b.minutes >= 18 * 60 ? 'Footing du soir' : 'Footing' }[b.sport];
-  return b.lieu ? `${sport}, ${b.lieu.nom}` : sport;
+  const ou = b.lieu?.detail || b.lieu?.nom;
+  return ou ? `${sport}, ${ou}` : sport;
 }
 
 export function depart(b: Brouillon): Date | null {

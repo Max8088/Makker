@@ -5,6 +5,7 @@ import { brouillonDepuis, ceQuiManque, depart, ligneEnBase, nouveauBrouillon, te
 import { derniersDeparts, texteLieu, type Lieu } from '../../lib/lieux';
 import { photoDeSortie } from '../../lib/photos';
 import { lireSports, type SportPratique } from '../../lib/profils';
+import { chargerRdv } from '../../lib/rdv';
 import { creerSerie, nomRythme } from '../../lib/series';
 import { SPORTS, avecDelai, titreJour, type Sortie } from '../../lib/sorties';
 import { supabase } from '../../lib/supabase';
@@ -56,6 +57,14 @@ export default function AssistantSortie({ sortie, onFermer, onEnregistree }: Pro
         const miens = profil.data ? lireSports(profil.data) : [];
         setMesSports(miens);
         if (!sortie && !touche.current && miens[0]) setB(nouveauBrouillon(miens[0].sport, miens[0].niveau));
+        // En modification, la sortie ne porte que la commune : on reprend le point de départ exact.
+        if (sortie) {
+          const point = await avecDelai(chargerRdv(sortie.id));
+          if (monte && point?.latitude && point.longitude && !touche.current) {
+            const [nom, ...reste] = point.lieu.split(', ');
+            setB(x => ({ ...x, lieu: { nom, detail: reste.join(', '), latitude: point.latitude!, longitude: point.longitude! } }));
+          }
+        }
       } catch (e) {
         console.error('Erreur préparation de la sortie:', e);
       }
