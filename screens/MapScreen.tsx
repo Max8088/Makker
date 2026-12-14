@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Animated, FlatList, Linking, PanResponder, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type MapView from 'react-native-maps';
 import * as Location from 'expo-location';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BarreEtat from '../components/BarreEtat';
 import { usePlaceBarre } from '../components/BarreOnglets';
-import Carte from '../components/Carte';
+import Carte, { GOOGLE } from '../components/Carte';
 import CarteSortie, { HAUTEUR_CARTE } from '../components/CarteSortie';
 import Epingle, { MaPosition } from '../components/Epingle';
 import Bouton from '../components/ui/Bouton';
@@ -20,6 +20,8 @@ import { MARGE, RAYONS, TOUCHE, creerStyles, useCouleurs } from '../theme';
 import RideDetailScreen from './RideDetailScreen';
 
 const ECART = 12;
+/** Espace entre la ligne « Autour de moi » et les affiches. */
+const ESPACE = 14;
 
 /** Les sorties sur le plan. On fait glisser une affiche, l'épingle suit. On la touche, la sortie s'ouvre. */
 export default function MapScreen() {
@@ -48,6 +50,26 @@ export default function MapScreen() {
   const [position, setPosition] = useState<Point | null>(null);
   const [cherchePosition, setCherchePosition] = useState(false);
   const [ouverte, setOuverte] = useState<Sortie | null>(null);
+  /** Affiches repliées pour mieux voir le plan : on les cache d'un glissement vers le bas, la petite flèche les ramène. */
+  const [replie, setReplie] = useState(false);
+  const [hauteurListe, setHauteurListe] = useState(HAUTEUR_CARTE);
+  const course = hauteurListe + ESPACE;
+  const decale = useRef(new Animated.Value(0)).current;
+  const courseRef = useRef(course);
+  courseRef.current = course;
+
+  const replier = useCallback((oui: boolean) => {
+    setReplie(oui);
+    Animated.spring(decale, { toValue: oui ? courseRef.current : 0, useNativeDriver: true, bounciness: 0, speed: 18 }).start();
+  }, [decale]);
+
+  const glisse = useRef(PanResponder.create({
+    // Seulement un geste franchement vers le bas : le glissement de côté reste pour passer d'une affiche à l'autre.
+    onMoveShouldSetPanResponderCapture: (_, g) => g.dy > 10 && g.dy > Math.abs(g.dx) * 1.5,
+    onPanResponderMove: (_, g) => decale.setValue(Math.max(0, g.dy)),
+    onPanResponderRelease: (_, g) => replier(g.dy > 50 || g.vy > 0.5),
+    onPanResponderTerminate: () => replier(false),
+  })).current;
 
   const monte = useRef(true);
   useEffect(() => {
@@ -105,9 +127,13 @@ export default function MapScreen() {
     const serres = zoneSerree(tous);
     if (serres) {
       // Des départs tout proches (ou un seul) : on ne zoome pas jusqu'au trottoir.
-      plan.current?.animateToRegion({ ...serres, latitude: serres.latitude - 0.008, latitudeDelta: 0.07, longitudeDelta: 0.07 }, 500);
+      plan.current?.animateToRegion({ ...serres, latitude: serres.latitude - (GOOGLE ? 0 : 0.008), latitudeDelta: 0.07, longitudeDelta: 0.07 }, 500);
     } else {
-      plan.current?.fitToCoordinates(tous, { edgePadding: { top: haut + 160, right: 60, bottom: placeBarre + HAUTEUR_CARTE + 80, left: 60 }, animated: true });
+      // Google tient déjà compte des marges du plan (`mapPadding`) ; le plan d'Apple non.
+      const bords = GOOGLE
+        ? { top: 30, right: 50, bottom: 30, left: 50 }
+        : { top: haut + 160, right: 60, bottom: placeBarre + HAUTEUR_CARTE + 80, left: 60 };
+      plan.current?.fitToCoordinates(tous, { edgePadding: bords, animated: true });
     }
     // `suite` change seulement quand la liste des sorties change vraiment.
   }, [suite, planPret]);
@@ -121,8 +147,8 @@ export default function MapScreen() {
     const z = zone.current;
     const delta = Math.min(z.latitudeDelta, 0.2);
     plan.current?.animateToRegion({
-      // Les affiches cachent le bas du plan : on vise un peu sous l'épingle.
-      latitude: p.latitude - delta * 0.1, longitude: p.longitude,
+      // Les affiches cachent le bas du plan : on vise un peu sous l'épingle (Google le fait déjà grâce aux marges).
+      latitude: p.latitude - (GOOGLE ? 0 : delta * 0.1), longitude: p.longitude,
       latitudeDelta: delta, longitudeDelta: Math.min(z.longitudeDelta, 0.2),
     }, 400);
   };
@@ -182,11 +208,17 @@ export default function MapScreen() {
     );
   };
 
+  const cache = replie && visibles.length > 0;
+  // Plus aucune sortie : on remet en place, pour que le message « Rien ici » soit visible.
+  useEffect(() => { if (replie && visibles.length === 0) replier(false); }, [replie, visibles.length, replier]);
+  // Ce qui recouvre le plan, pour que Google y place son logo bien visible (c'est une obligation) et centre ses épingles.
+  const marges = { top: haut + 124, right: 0, bottom: placeBarre + (cache ? 0 : course), left: 0 };
+
   return (
     <View style={styles.page}>
       {!ouverte && <BarreEtat surFondClair={!c.sombre} />}
       <Carte
-        ref={plan} style={StyleSheet.absoluteFill} initialRegion={LYON}
+        ref={plan} style={StyleSheet.absoluteFill} initialRegion={LYON} mapPadding={marges}
         onMapReady={() => setPlanPret(true)} onRegionChangeComplete={z => { zone.current = z; }}
       >
         {position && <MaPosition point={position} />}
@@ -224,11 +256,29 @@ export default function MapScreen() {
         </View>
       </View>
 
-      <View style={[styles.bas, { bottom: placeBarre }]} pointerEvents="box-none">
-        <Pressable style={({ pressed }) => [styles.autour, pressed && { opacity: 0.8 }]} onPress={autourDeMoi} accessibilityRole="button" accessibilityLabel="Autour de moi">
-          {cherchePosition ? <ActivityIndicator size="small" color={c.texte} /> : <Icone nom="navigation-arrow" taille={20} poids="plein" />}
-          <Texte variante="detailFort" maxFontSizeMultiplier={1.1}>Autour de moi</Texte>
-        </Pressable>
+      <Animated.View
+        style={[styles.bas, { bottom: placeBarre, transform: [{ translateY: decale }] }]} pointerEvents="box-none"
+        {...(visibles.length > 0 ? glisse.panHandlers : {})}
+      >
+        <View style={styles.ligne} pointerEvents="box-none">
+          {visibles.length > 0 && (
+            <Pressable
+              style={({ pressed }) => [styles.fleche, pressed && { opacity: 0.7 }]} hitSlop={10} onPress={() => replier(!cache)}
+              accessibilityRole="button" accessibilityLabel={cache ? 'Afficher les sorties' : 'Masquer les sorties'}
+            >
+              <Icone nom={cache ? 'caret-up' : 'caret-down'} taille={18} poids="gras" couleur={c.texteDoux} />
+            </Pressable>
+          )}
+          <Pressable style={({ pressed }) => [styles.autour, pressed && { opacity: 0.8 }]} onPress={autourDeMoi} accessibilityRole="button" accessibilityLabel="Autour de moi">
+            {cherchePosition ? <ActivityIndicator size="small" color={c.texte} /> : <Icone nom="navigation-arrow" taille={20} poids="plein" />}
+            <Texte variante="detailFort" maxFontSizeMultiplier={1.1}>Autour de moi</Texte>
+          </Pressable>
+        </View>
+        <Animated.View
+          onLayout={e => { const h = Math.round(e.nativeEvent.layout.height); if (h > 0) setHauteurListe(h); }} pointerEvents={cache ? 'none' : 'box-none'}
+          importantForAccessibility={cache ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={cache}
+          style={{ opacity: decale.interpolate({ inputRange: [0, course], outputRange: [1, 0], extrapolate: 'clamp' }) }}
+        >
         {visibles.length === 0 ? vide() : (
           <FlatList
             ref={liste} horizontal data={visibles} keyExtractor={s => s.id} showsHorizontalScrollIndicator={false}
@@ -241,7 +291,8 @@ export default function MapScreen() {
             renderItem={({ item }) => <CarteSortie sortie={item} moi={moi} largeur={largeurCarte} onOuvrir={() => setOuverte(item)} />}
           />
         )}
-      </View>
+        </Animated.View>
+      </Animated.View>
 
       {ouverte && (
         <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
@@ -260,9 +311,15 @@ const useStyles = creerStyles(c => StyleSheet.create({
   actif: { backgroundColor: c.selection, borderColor: c.selection },
   sports: { flexDirection: 'row', gap: 8 },
   sport: { flex: 1, height: TOUCHE + 2, borderRadius: 23, backgroundColor: c.barre, borderWidth: 1, borderColor: c.barreFilet, alignItems: 'center', justifyContent: 'center' },
-  bas: { position: 'absolute', left: 0, right: 0, gap: 14 },
+  bas: { position: 'absolute', left: 0, right: 0, gap: ESPACE },
+  // La flèche se range à côté de « Autour de moi » : la gauche reste libre pour le logo Google.
+  ligne: { height: TOUCHE + 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, paddingRight: MARGE },
+  fleche: {
+    width: 52, height: 34, borderRadius: 17,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: c.barre, borderWidth: 1, borderColor: c.barreFilet,
+  },
   autour: {
-    alignSelf: 'flex-end', marginRight: MARGE, height: TOUCHE + 2, borderRadius: 23, paddingHorizontal: 18,
+    height: TOUCHE + 2, borderRadius: 23, paddingHorizontal: 18,
     flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: c.barre, borderWidth: 1, borderColor: c.barreFilet,
   },
   cartes: { paddingHorizontal: MARGE, gap: ECART },
