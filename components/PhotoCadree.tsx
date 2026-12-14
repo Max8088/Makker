@@ -54,7 +54,7 @@ export function FonduHaut({ haut }: { haut: number }) {
   return (
     <Image
       source={require('../assets/fondu-haut.png')} resizeMode="stretch" pointerEvents="none" accessibilityIgnoresInvertColors
-      style={{ position: 'absolute', top: 0, left: 0, right: 0, height: haut + 44 }}
+      style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: haut + 44 }}
     />
   );
 }
