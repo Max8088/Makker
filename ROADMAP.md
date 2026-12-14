@@ -60,7 +60,7 @@ migration écrite d'abord, appliquée après l'accord de Maxime.
 
 | Tâche | Taille |
 |---|---|
-| Sorties répétées (une fois, chaque semaine, toutes les 2 semaines) : une sortie par date, reliées en série, créées 8 semaines à l'avance puis prolongées ; annuler une date ou la série | gros |
+| Sorties répétées (une fois, chaque semaine, toutes les 2 semaines) : une sortie par date, reliées en série, créées 8 semaines à l'avance puis prolongées ; annuler une date ou la série (codé le 14/12/2026, PR 24 ; migration `20261214000200_sorties_repetees.sql` à appliquer) | gros |
 | Calcul automatique : 2 valeurs parmi durée, distance et allure, la 3e se calcule (km/h pour le vélo, min/km à pied) | petit |
 | Point de rendez-vous et tracé réservés aux inscrits, protégés côté serveur (table lisible seulement par les inscrits et l'organisateur) ; avant l'inscription, quartier et cercle de 500 m | moyen |
 | Liste d'attente : quand une place se libère, le premier est inscrit et prévenu | moyen |
