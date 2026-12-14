@@ -21,7 +21,15 @@ export type Brouillon = {
   description: string;
   /** Seulement à la création : une seule fois, chaque semaine ou toutes les 2 semaines. */
   rythme: Rythme;
+  /** Durée prévue, en minutes. Pas enregistrée : elle se déduit de la distance et de l'allure. */
+  duree: number;
+  /** Les deux dernières valeurs réglées à la main parmi distance, durée et allure. La troisième se calcule. */
+  regles: [Lie, Lie];
 };
+
+/** Distance, durée et allure sont liées : il suffit d'en régler deux. */
+export type Lie = 'distance' | 'duree' | 'allure';
+const LIEES: Lie[] = ['distance', 'duree', 'allure'];
 
 export const estVelo = (s: Sport) => s === 'route' || s === 'vtt';
 
@@ -40,12 +48,50 @@ export const PAS: Record<Sport, { distance: number; allure: number; allureMin: n
   running: { distance: 1, allure: 15, allureMin: 180, allureMax: 600 },
 };
 
+export const DUREE = { pas: 15, min: 10, max: 24 * 60 };
+
+const borne = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+/** Durée en minutes, arrondie à 5 minutes, pour une distance (km) et une vitesse (km/h) ou une allure (s/km). */
+export function dureeDe(sport: Sport, distance: number, allure: number): number {
+  const brute = estVelo(sport) ? (distance / allure) * 60 : (distance * allure) / 60;
+  return borne(Math.round(brute / 5) * 5, DUREE.min, DUREE.max);
+}
+
+/** Les valeurs de départ d'un sport, avec la durée qui va avec. */
+const valeursDe = (sport: Sport) => ({
+  ...DEPART[sport], duree: dureeDe(sport, DEPART[sport].distance, DEPART[sport].allure), regles: ['distance', 'allure'] as [Lie, Lie],
+});
+
 export const nouveauBrouillon = (sport: Sport = 'route', niveau = 'intermediaire'): Brouillon => ({
-  sport, niveau, lieu: null, jour: null, minutes: 9 * 60, places: 8, genre: 'mixte', titre: '', description: '', rythme: 0, ...DEPART[sport],
+  sport, niveau, lieu: null, jour: null, minutes: 9 * 60, places: 8, genre: 'mixte', titre: '', description: '', rythme: 0, ...valeursDe(sport),
 });
 
 export const changerSport = (b: Brouillon, sport: Sport): Brouillon =>
-  (b.sport === sport ? b : { ...b, sport, ...DEPART[sport] });
+  (b.sport === sport ? b : { ...b, sport, ...valeursDe(sport) });
+
+/** La valeur qui se calcule toute seule : celle qu'on a réglée le moins récemment. */
+export const calculee = (b: Pick<Brouillon, 'regles'>): Lie => LIEES.find(x => !b.regles.includes(x))!;
+
+/** Règle une des trois valeurs liées, et recalcule la troisième. */
+export function regler(b: Brouillon, cle: Lie, valeur: number): Brouillon {
+  const regles: [Lie, Lie] = [cle, b.regles.find(x => x !== cle)!];
+  const x: Brouillon = { ...b, [cle]: valeur, regles };
+  const velo = estVelo(b.sport);
+  const p = PAS[b.sport];
+  const cible = calculee(x);
+  if (cible === 'duree') x.duree = dureeDe(b.sport, x.distance, x.allure);
+  if (cible === 'distance') x.distance = borne(Math.round(velo ? (x.allure * x.duree) / 60 : (x.duree * 60) / x.allure), 1, 400);
+  if (cible === 'allure') {
+    const brute = velo ? x.distance / (x.duree / 60) : (x.duree * 60) / x.distance;
+    x.allure = borne(velo ? Math.round(brute) : Math.round(brute / 5) * 5, p.allureMin, p.allureMax);
+  }
+  return x;
+}
+
+/** « 1 h 45 », « 50 min » */
+export const texteDuree = (minutes: number) =>
+  (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${deux(minutes % 60)}` : ''}`);
 
 const nombre = (t?: string | null) => parseFloat(String(t ?? '').replace(',', '.').match(/\d+(\.\d+)?/)?.[0] ?? '') || 0;
 
@@ -54,15 +100,19 @@ export function brouillonDepuis(s: Sortie): Brouillon {
   const debut = debutSortie(s);
   const [nom, ...reste] = (s.lieu_rencontre || s.lieu || '').split(', ');
   const [, min, sec = '0'] = String(s.allure ?? '').match(/^\s*(\d{1,2})(?:\D+(\d{1,2}))?/) ?? [];
+  const distance = nombre(s.distance);
+  const allure = (estVelo(sport) ? nombre(s.allure) : min ? Number(min) * 60 + Number(sec) : 0) || DEPART[sport].allure;
   return {
     sport,
     lieu: s.latitude && s.longitude ? { nom, detail: reste.join(', '), latitude: s.latitude, longitude: s.longitude } : null,
     jour: new Date(debut.getFullYear(), debut.getMonth(), debut.getDate()),
     minutes: debut.getHours() * 60 + debut.getMinutes(),
     niveau: s.niveau || 'intermediaire',
-    distance: nombre(s.distance),
+    distance,
     denivele: nombre(s.elevation),
-    allure: (estVelo(sport) ? nombre(s.allure) : min ? Number(min) * 60 + Number(sec) : 0) || DEPART[sport].allure,
+    allure,
+    duree: dureeDe(sport, distance || 1, allure),
+    regles: ['distance', 'allure'],
     places: s.participants_max || 8,
     genre: s.genre_requis || 'mixte',
     titre: s.titre,

@@ -15,10 +15,12 @@ type Props = {
   /** Texte affiché (« 6’00/km »). Sans lui, la valeur peut être saisie au clavier, suivie de l'unité. */
   texte?: string;
   unite?: string;
+  /** Petite précision sous le libellé (« calculée »). */
+  note?: string;
 };
 
 /** Une valeur avec − et +. Un appui long fait défiler. */
-export default function Compteur({ libelle, valeur, pas, min, max, onChange, texte, unite }: Props) {
+export default function Compteur({ libelle, valeur, pas, min, max, onChange, texte, unite, note }: Props) {
   const c = useCouleurs();
   const styles = useStyles();
   const actuelle = useRef(valeur);
@@ -53,7 +55,10 @@ export default function Compteur({ libelle, valeur, pas, min, max, onChange, tex
 
   return (
     <View ref={ligne} collapsable={false} style={styles.ligne}>
-      <Texte variante="nom" style={{ flex: 1 }}>{libelle}</Texte>
+      <View style={{ flex: 1 }}>
+        <Texte variante="nom">{libelle}</Texte>
+        {note && <Texte variante="petit" couleur="texteDoux">{note}</Texte>}
+      </View>
       {bouton(-1)}
       <View style={styles.valeur}>
         {texte !== undefined ? <Texte variante="sousTitre" numberOfLines={1} adjustsFontSizeToFit>{texte}</Texte> : (
