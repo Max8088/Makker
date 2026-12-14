@@ -1,426 +1,273 @@
-import React, { useState, useEffect } from 'react';
-import {
-  View, Text, TextInput, TouchableOpacity,
-  StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Image, Alert, Dimensions
-} from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
-import * as Linking from 'expo-linking';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Image, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { supabase } from '../lib/supabase';
+import { StatusBar } from 'expo-status-bar';
+import * as WebBrowser from 'expo-web-browser';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import PhotoCadree, { FonduHaut } from '../components/PhotoCadree';
+import Bouton from '../components/ui/Bouton';
+import Champ from '../components/ui/Champ';
+import FormulaireDefilant from '../components/ui/FormulaireDefilant';
+import Icone from '../components/ui/Icone';
+import Texte from '../components/ui/Texte';
+import {
+  MDP_MIN, avecApple, avecGoogle, changerMotDePasse, confirmerAdresse, demanderCode, messageErreur, pasConfirme,
+  renvoyerConfirmation, sInscrire, seConnecter,
+} from '../lib/connexion';
+import { photoDeSport } from '../lib/photos';
+import { MARGE, MARQUE, RAYONS, creerStyles, useCouleurs } from '../theme';
 
-WebBrowser.maybeCompleteAuthSession();
+const CGU = 'https://max8088.github.io/Makker/cgu.html';
+const CONFIDENTIALITE = 'https://max8088.github.io/Makker/';
 
-type Mode = 'login' | 'register';
+/**
+ * accueil : l'affiche. connexion et inscription : par e-mail. oubli : on demande un code. code : on le saisit avec un
+ * nouveau mot de passe. verifier : on confirme son adresse après une inscription.
+ */
+type Page = 'accueil' | 'connexion' | 'inscription' | 'oubli' | 'code' | 'verifier';
 
-const CGU_URL = 'https://max8088.github.io/Makker/cgu.html';
-const PRIVACY_URL = 'https://max8088.github.io/Makker/';
-const SCREEN_HEIGHT = Dimensions.get('window').height;
+const TITRES: Record<Exclude<Page, 'accueil'>, string> = {
+  connexion: 'Te revoilà !', inscription: 'Bienvenue !', oubli: 'Mot de passe oublié', code: 'Nouveau mot de passe', verifier: 'Vérifie tes e-mails',
+};
 
-export default function AuthScreen({ onLogin }: { onLogin: () => void }) {
-  const [mode, setMode] = useState<Mode>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [nom, setNom] = useState('');
+/** Première page de l'app. Une fois connectée, c'est App.tsx qui fait entrer la personne. */
+export default function AuthScreen() {
+  const c = useCouleurs();
+  const styles = useStyles();
+  const { width: largeur, height: hauteur } = useWindowDimensions();
+  const { top: haut, bottom: bas } = useSafeAreaInsets();
+
+  const [page, setPage] = useState<Page>('accueil');
   const [prenom, setPrenom] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
-  const [appleAvailable, setAppleAvailable] = useState(false);
+  const [email, setEmail] = useState('');
+  const [mdp, setMdp] = useState('');
+  const [mdpVisible, setMdpVisible] = useState(false);
+  const [code, setCode] = useState('');
+  const [enCours, setEnCours] = useState<'apple' | 'google' | 'email' | null>(null);
+  const [apple, setApple] = useState(false);
+  const [panneau, setPanneau] = useState(0);
 
   useEffect(() => {
-    if (Platform.OS !== 'ios') return;
-    AppleAuthentication.isAvailableAsync().then(setAppleAvailable);
+    if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setApple).catch(() => {});
   }, []);
 
-  const handleLogin = async () => {
-    if (!email || !password) {
-      Alert.alert('Erreur', 'Merci de remplir tous les champs');
-      return;
-    }
-    setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
-    if (error) {
-      Alert.alert('Erreur de connexion', error.message);
-    } else {
-      onLogin();
-    }
-  };
+  const ouvrir = (adresse: string) => { WebBrowser.openBrowserAsync(adresse).catch(e => console.error('Erreur ouverture:', e)); };
 
-  const handleRegister = async () => {
-    if (!email || !password || !prenom || !nom) {
-      Alert.alert('Erreur', 'Merci de remplir tous les champs');
-      return;
-    }
-    setLoading(true);
-    const { data, error } = await supabase.auth.signUp({ email, password });
-    if (error) {
-      setLoading(false);
-      Alert.alert("Erreur d'inscription", error.message);
-      return;
-    }
-    if (data.user) {
-      const { error: profileError } = await supabase.from('profiles').insert({
-        id: data.user.id,
-        prenom,
-        nom,
-        ville: '',
-        sport_principal: 'route',
-        niveau: 'intermediaire',
-        onboarding_completed: false,
-      });
-
-      if (profileError) {
-        console.error('Profile creation error:', profileError);
-        setLoading(false);
-        Alert.alert(
-          'Erreur',
-          "Le compte a été créé mais le profil n'a pas pu être initialisé. Contacte le support."
-        );
-        return;
-      }
-    }
-    setLoading(false);
-    Alert.alert('Compte créé !', 'Tu peux maintenant te connecter.', [
-      { text: 'OK', onPress: () => setMode('login') }
-    ]);
-  };
-
-  const handleAppleLogin = async () => {
+  /** Lance une action, et montre une erreur en français si elle échoue. */
+  const tenter = async (quoi: NonNullable<typeof enCours>, titre: string, action: () => Promise<unknown>) => {
+    if (enCours) return;
+    setEnCours(quoi);
     try {
-      const credential = await AppleAuthentication.signInAsync({
-        requestedScopes: [
-          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-          AppleAuthentication.AppleAuthenticationScope.EMAIL,
-        ],
-      });
-
-      if (!credential.identityToken) throw new Error('Aucun token renvoyé par Apple');
-
-      const { data, error } = await supabase.auth.signInWithIdToken({
-        provider: 'apple',
-        token: credential.identityToken,
-      });
-
-      if (error) throw error;
-
-      if (data.user) {
-        const { data: existingProfile } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('id', data.user.id)
-          .single();
-
-        if (!existingProfile) {
-          // Apple ne transmet le nom qu'à la toute première connexion
-          await supabase.from('profiles').insert({
-            id: data.user.id,
-            prenom: credential.fullName?.givenName || '',
-            nom: credential.fullName?.familyName || '',
-            ville: '',
-            sport_principal: 'route',
-            niveau: 'intermediaire',
-            onboarding_completed: false,
-          });
-        }
-
-        onLogin();
-      }
-    } catch (e: any) {
-      if (e.code === 'ERR_REQUEST_CANCELED') return;
-      console.error('Apple login error:', e);
-      Alert.alert('Erreur', 'Impossible de se connecter avec Apple.');
-    }
-  };
-
-  const handleGoogleLogin = async () => {
-    setGoogleLoading(true);
-    try {
-      const redirectUrl = 'makker://';
-
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: redirectUrl,
-          skipBrowserRedirect: true,
-        },
-      });
-
-      if (error) throw error;
-      if (!data?.url) throw new Error('No URL returned');
-
-      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectUrl);
-
-      if (result.type === 'success' && result.url) {
-        const url = result.url;
-        const params = new URLSearchParams(url.split('#')[1] || url.split('?')[1] || '');
-
-        const accessToken = params.get('access_token');
-        const refreshToken = params.get('refresh_token');
-
-        if (accessToken && refreshToken) {
-          const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-          });
-
-          if (sessionError) throw sessionError;
-
-          // Créer le profil si c'est un nouvel utilisateur Google
-          if (sessionData.user) {
-            const { data: existingProfile } = await supabase
-              .from('profiles')
-              .select('id')
-              .eq('id', sessionData.user.id)
-              .single();
-
-            if (!existingProfile) {
-              const fullName = sessionData.user.user_metadata?.full_name || '';
-              const nameParts = fullName.split(' ');
-              const prenom = nameParts[0] || '';
-              const nom = nameParts.slice(1).join(' ') || '';
-
-              await supabase.from('profiles').insert({
-                id: sessionData.user.id,
-                prenom,
-                nom,
-                ville: '',
-                sport_principal: 'route',
-                niveau: 'intermediaire',
-                avatar_url: sessionData.user.user_metadata?.avatar_url || null,
-                onboarding_completed: false,
-              });
-            }
-
-            onLogin();
-          }
-        }
-      }
-    } catch (e: any) {
-      console.error('Google login error:', e);
-      Alert.alert('Erreur', 'Impossible de se connecter avec Google.');
+      await action();
+    } catch (e) {
+      console.error(titre, e);
+      Alert.alert(titre, messageErreur(e));
+      if (pasConfirme(e)) setPage('verifier');
     } finally {
-      setGoogleLoading(false);
+      setEnCours(null);
     }
   };
 
-  return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+  const manque = (message: string) => Alert.alert('Il manque quelque chose', message);
 
-        {/* ─── Bloc principal : occupe tout l'écran à l'ouverture ─────────── */}
-        <View style={styles.mainBlock}>
+  const valider = () => {
+    if (page !== 'code' && page !== 'verifier' && !/\S+@\S+\.\S+/.test(email.trim())) return manque('Écris ton adresse e-mail.');
+    if (page === 'inscription' && !prenom.trim()) return manque('Écris ton prénom : c’est le nom que les autres voient.');
+    if (page === 'connexion' && !mdp) return manque('Écris ton mot de passe.');
+    if ((page === 'inscription' || page === 'code') && mdp.length < MDP_MIN) return manque(`Choisis un mot de passe d’au moins ${MDP_MIN} caractères.`);
+    if ((page === 'code' || page === 'verifier') && !code.trim()) return manque('Écris le code reçu par e-mail.');
 
-          <View style={styles.logoWrap}>
-            <Image
-              source={require('../assets/logo_makker.png')}
-              style={styles.logoImage}
-              resizeMode="contain"
-            />
-            <Text style={styles.logoText}>MAKKER</Text>
-            <Text style={styles.logoSub}>ENSEMBLE, PLUS LOIN</Text>
-          </View>
+    if (page === 'connexion') tenter('email', 'Connexion impossible', () => seConnecter(email, mdp));
+    if (page === 'inscription') {
+      tenter('email', 'Inscription impossible', async () => {
+        if (await sInscrire(prenom, email, mdp)) { setCode(''); setPage('verifier'); }
+      });
+    }
+    if (page === 'oubli') envoyerCode();
+    if (page === 'code') tenter('email', 'Mot de passe non changé', () => changerMotDePasse(email, code, mdp));
+    if (page === 'verifier') tenter('email', 'Adresse non confirmée', () => confirmerAdresse(email, code));
+  };
 
-          <View style={styles.toggle}>
-            <TouchableOpacity
-              style={[styles.toggleBtn, mode === 'login' && styles.toggleBtnActive]}
-              onPress={() => setMode('login')}
-            >
-              <Text style={[styles.toggleText, mode === 'login' && styles.toggleTextActive]}>Connexion</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.toggleBtn, mode === 'register' && styles.toggleBtnActive]}
-              onPress={() => setMode('register')}
-            >
-              <Text style={[styles.toggleText, mode === 'register' && styles.toggleTextActive]}>Inscription</Text>
-            </TouchableOpacity>
-          </View>
+  const envoyerCode = () => tenter('email', 'Code non envoyé', async () => {
+    await demanderCode(email);
+    setCode('');
+    setMdp('');
+    setPage('code');
+  });
 
-          <View style={styles.form}>
+  const renvoyer = () => tenter('email', 'E-mail non envoyé', async () => {
+    await renvoyerConfirmation(email);
+    Alert.alert('E-mail envoyé', 'Regarde aussi dans tes courriers indésirables.');
+  });
 
-            {mode === 'register' && (
-              <>
-                <View style={styles.row}>
-                  <View style={[styles.fieldGroup, { flex: 1 }]}>
-                    <Text style={styles.label}>Prénom</Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="ex: Maxime"
-                      placeholderTextColor="#bbbbdd"
-                      value={prenom}
-                      onChangeText={setPrenom}
-                      autoCapitalize="words"
-                    />
-                  </View>
-                  <View style={[styles.fieldGroup, { flex: 1 }]}>
-                    <Text style={styles.label}>Nom</Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="ex: Dupont"
-                      placeholderTextColor="#bbbbdd"
-                      value={nom}
-                      onChangeText={setNom}
-                      autoCapitalize="words"
-                    />
-                  </View>
-                </View>
-              </>
-            )}
+  const lien = (titre: string, action: () => void) => (
+    <Pressable onPress={action} disabled={!!enCours} style={styles.lien} accessibilityRole="button">
+      <Texte variante="detailFort" style={styles.souligne}>{titre}</Texte>
+    </Pressable>
+  );
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Email</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="ton@email.com"
-                placeholderTextColor="#bbbbdd"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-            </View>
+  // Apple demande que chacun accepte ces règles avant d'entrer.
+  const regles = (couleur: 'surAccentDoux' | 'texteDoux') => (
+    <Texte variante="petit" couleur={couleur} style={styles.regles}>
+      En continuant, tu acceptes les <Texte variante="petit" couleur={couleur} style={[styles.regles, styles.souligne]} onPress={() => ouvrir(CGU)}>conditions</Texte> et
+      la <Texte variante="petit" couleur={couleur} style={[styles.regles, styles.souligne]} onPress={() => ouvrir(CONFIDENTIALITE)}>confidentialité</Texte>.
+      Aucun contenu offensant ni comportement abusif n’est toléré.
+    </Texte>
+  );
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Mot de passe</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="••••••••"
-                placeholderTextColor="#bbbbdd"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-              />
-            </View>
-
-            {mode === 'login' && (
-              <TouchableOpacity style={styles.forgotBtn}>
-                <Text style={styles.forgotText}>Mot de passe oublié ?</Text>
-              </TouchableOpacity>
-            )}
-
-            <TouchableOpacity
-              style={[styles.submitBtn, loading && { opacity: 0.7 }]}
-              onPress={mode === 'login' ? handleLogin : handleRegister}
-              disabled={loading}
-            >
-              <Text style={styles.submitText}>
-                {loading ? 'Chargement...' : mode === 'login' ? 'Se connecter' : 'Créer mon compte'}
-              </Text>
-            </TouchableOpacity>
-
-            <View style={styles.divider}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>ou</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            {appleAvailable && (
+  if (page === 'accueil') {
+    return (
+      <View style={styles.accueil}>
+        <StatusBar style="light" />
+        {panneau > 0 && <PhotoCadree photo={photoDeSport('route')} largeur={largeur} hauteur={Math.max(160, hauteur - panneau + 1)} />}
+        <FonduHaut haut={haut} />
+        <View style={[styles.panneau, { paddingBottom: Math.max(bas, 14) + 6 }]} onLayout={e => setPanneau(e.nativeEvent.layout.height)}>
+          <Texte variante="affiche" couleur="surAccent" style={styles.devise} accessibilityRole="header">Ensemble,{'\n'}plus loin</Texte>
+          <Texte variante="corps" couleur="surAccentDoux" style={styles.promesse}>Vélo, trail, running : trouve avec qui sortir, près de Lyon.</Texte>
+          <View style={styles.boutons}>
+            {apple && (
               <AppleAuthentication.AppleAuthenticationButton
                 buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-                cornerRadius={12}
-                style={styles.appleBtn}
-                onPress={handleAppleLogin}
+                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+                cornerRadius={RAYONS.bouton} style={styles.apple}
+                onPress={() => { tenter('apple', 'Connexion impossible', avecApple); }}
               />
             )}
-
-            <TouchableOpacity
-              style={[styles.googleBtn, googleLoading && { opacity: 0.7 }]}
-              onPress={handleGoogleLogin}
-              disabled={googleLoading}
-              activeOpacity={0.85}
+            <Pressable
+              onPress={() => { tenter('google', 'Connexion impossible', avecGoogle); }} disabled={!!enCours}
+              style={({ pressed }) => [styles.google, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel="Continuer avec Google"
             >
-              {googleLoading ? (
-                <Text style={styles.googleText}>Connexion en cours...</Text>
-              ) : (
+              {enCours === 'google' ? <ActivityIndicator color={MARQUE.navy} /> : (
                 <>
-                  <Image
-                    source={{ uri: 'https://www.google.com/favicon.ico' }}
-                    style={styles.googleIcon}
-                  />
-                  <Text style={styles.googleText}>Continuer avec Google</Text>
+                  <Image source={require('../assets/google.png')} style={styles.logoGoogle} />
+                  <Texte variante="bouton" style={styles.googleTexte}>Continuer avec Google</Texte>
                 </>
               )}
-            </TouchableOpacity>
-
+            </Pressable>
+            <Pressable
+              onPress={() => setPage('connexion')} disabled={!!enCours} style={({ pressed }) => [styles.email, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button" accessibilityLabel="Continuer avec un e-mail"
+            >
+              <Icone nom="envelope-simple" taille={22} poids="gras" couleur={MARQUE.blanc} />
+              <Texte variante="bouton" couleur="surAccent">Continuer avec un e-mail</Texte>
+            </Pressable>
           </View>
-
+          {regles('surAccentDoux')}
         </View>
-        {/* ─── Fin du bloc principal ──────────────────────────────────────── */}
+      </View>
+    );
+  }
 
-        {/* ─── Zone visible en faisant défiler ────────────────────────────── */}
-        <Text style={styles.footer}>
-          {mode === 'login' ? 'Pas encore de compte ? ' : 'Déjà un compte ? '}
-          <Text style={styles.footerLink} onPress={() => setMode(mode === 'login' ? 'register' : 'login')}>
-            {mode === 'login' ? "S'inscrire" : 'Se connecter'}
-          </Text>
-        </Text>
+  const choix = page === 'connexion' || page === 'inscription';
+  const champMdp = (nouveau: boolean) => (
+    <View style={styles.bloc}>
+      <Texte variante="corpsFort">{page === 'code' ? 'Nouveau mot de passe' : 'Mot de passe'}</Texte>
+      <Champ
+        icone="lock-simple" value={mdp} onChangeText={setMdp} secureTextEntry={!mdpVisible} autoCapitalize="none" autoCorrect={false}
+        textContentType={nouveau ? 'newPassword' : 'password'} autoComplete={nouveau ? 'new-password' : 'current-password'}
+        placeholder={nouveau ? `${MDP_MIN} caractères au moins` : undefined} returnKeyType="go" onSubmitEditing={valider}
+        bouton={{ icone: mdpVisible ? 'eye-slash' : 'eye', libelle: mdpVisible ? 'Cacher le mot de passe' : 'Montrer le mot de passe', onPress: () => setMdpVisible(v => !v) }}
+      />
+    </View>
+  );
+  const champCode = (
+    <View style={styles.bloc}>
+      <Texte variante="corpsFort">Code reçu par e-mail</Texte>
+      <Champ value={code} onChangeText={setCode} keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="one-time-code" maxLength={10} placeholder="123456" />
+    </View>
+  );
+  const adresse = email.trim();
 
-        <Text style={styles.legalText}>
-          En continuant, tu acceptes les{' '}
-          <Text style={styles.legalLink} onPress={() => Linking.openURL(CGU_URL)}>
-            Conditions d'utilisation
-          </Text>
-          {' '}et la{' '}
-          <Text style={styles.legalLink} onPress={() => Linking.openURL(PRIVACY_URL)}>
-            Politique de confidentialité
-          </Text>
-          .{'\n'}Makker applique une tolérance zéro envers les contenus offensants et les comportements abusifs.
-        </Text>
+  return (
+    <>
+      <StatusBar style={c.sombre ? 'light' : 'dark'} />
+      <FormulaireDefilant
+        page={page}
+        entete={(
+          <View style={{ paddingTop: haut + 2, paddingLeft: 8, backgroundColor: c.fond }}>
+            <Pressable
+              onPress={() => setPage(page === 'oubli' || page === 'code' || page === 'verifier' ? 'connexion' : 'accueil')} style={styles.retour}
+              accessibilityRole="button" accessibilityLabel="Retour"
+            >
+              <Icone nom="arrow-left" taille={25} poids="gras" />
+            </Pressable>
+          </View>
+        )}
+        pied={(
+          <View style={[styles.pied, { paddingBottom: Math.max(bas, 16) }]}>
+            <Bouton
+              titre={{ connexion: 'Me connecter', inscription: 'Créer mon compte', oubli: 'Recevoir un code', code: 'Enregistrer', verifier: 'Valider' }[page]}
+              enCours={enCours === 'email'} onPress={valider}
+            />
+          </View>
+        )}
+      >
+        <Texte variante="ecran" accessibilityRole="header">{TITRES[page]}</Texte>
 
-      </ScrollView>
-    </KeyboardAvoidingView>
+        {choix && (
+          <View style={styles.segments}>
+            {(['connexion', 'inscription'] as const).map(p => (
+              <Pressable key={p} style={[styles.segment, page === p && styles.segmentActif]} onPress={() => setPage(p)} accessibilityRole="button" accessibilityState={{ selected: page === p }}>
+                <Texte variante="detailFort" style={{ fontSize: 15, color: page === p ? c.surSelection : c.texte }}>{p === 'connexion' ? 'Me connecter' : 'M’inscrire'}</Texte>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {page === 'oubli' && <Texte couleur="texteDoux">Écris l’adresse de ton compte : nous t’enverrons un code.</Texte>}
+        {page === 'code' && <Texte couleur="texteDoux">Nous avons envoyé un code à {adresse}. Regarde aussi dans tes courriers indésirables.</Texte>}
+        {page === 'verifier' && <Texte couleur="texteDoux">Nous avons envoyé un e-mail à {adresse}. Écris ici le code qu’il contient, ou touche son lien.</Texte>}
+
+        {page === 'inscription' && (
+          <View style={styles.bloc}>
+            <Texte variante="corpsFort">Prénom</Texte>
+            <Champ icone="user" value={prenom} onChangeText={setPrenom} autoComplete="given-name" textContentType="givenName" maxLength={30} returnKeyType="done" />
+          </View>
+        )}
+        {(choix || page === 'oubli') && (
+          <View style={styles.bloc}>
+            <Texte variante="corpsFort">E-mail</Texte>
+            <Champ
+              icone="envelope-simple" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
+              autoComplete="email" textContentType="username" returnKeyType={page === 'oubli' ? 'go' : 'done'} onSubmitEditing={page === 'oubli' ? valider : undefined}
+            />
+          </View>
+        )}
+        {(page === 'code' || page === 'verifier') && champCode}
+        {choix && champMdp(page === 'inscription')}
+        {page === 'code' && champMdp(true)}
+
+        {page === 'connexion' && lien('Mot de passe oublié ?', () => setPage('oubli'))}
+        {page === 'code' && lien('Je n’ai rien reçu, renvoyer le code', envoyerCode)}
+        {page === 'verifier' && (
+          <View>
+            {lien('J’ai touché le lien, me connecter', () => { tenter('email', 'Connexion impossible', () => seConnecter(email, mdp)); })}
+            {lien('Je n’ai rien reçu, renvoyer l’e-mail', renvoyer)}
+          </View>
+        )}
+        {page === 'inscription' && regles('texteDoux')}
+      </FormulaireDefilant>
+    </>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F4F3FF' },
-  scroll: { paddingHorizontal: 24, paddingBottom: 32 },
-  mainBlock: { minHeight: SCREEN_HEIGHT, justifyContent: 'center' },
-  logoWrap: { alignItems: 'center', marginBottom: 32 },
-  logoImage: { width: 90, height: 90, borderRadius: 22, marginBottom: 16 },
-  logoText: { fontSize: 32, fontWeight: '800', color: '#1a1a2e', letterSpacing: 2 },
-  logoSub: { fontSize: 11, color: '#7B7BAA', marginTop: 6, letterSpacing: 2 },
-  toggle: {
-    flexDirection: 'row',
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    borderWidth: 1, borderColor: '#DDD8FF',
-    padding: 4,
-    marginBottom: 20,
-  },
-  toggleBtn: { flex: 1, paddingVertical: 10, borderRadius: 9, alignItems: 'center' },
-  toggleBtnActive: { backgroundColor: '#5B52F0' },
-  toggleText: { fontSize: 14, fontWeight: '500', color: '#999' },
-  toggleTextActive: { color: '#fff' },
-  form: { gap: 14 },
-  row: { flexDirection: 'row', gap: 10 },
-  fieldGroup: { gap: 6 },
-  label: { fontSize: 12, fontWeight: '600', color: '#7B7BAA' },
-  input: {
-    backgroundColor: '#fff', borderRadius: 10,
-    borderWidth: 1.5, borderColor: '#DDD8FF',
-    padding: 12, fontSize: 14, color: '#1a1a2e',
-  },
-  forgotBtn: { alignSelf: 'flex-end' },
-  forgotText: { fontSize: 12, color: '#7B7BAA', fontWeight: '500' },
-  submitBtn: { backgroundColor: '#5B52F0', borderRadius: 12, padding: 15, alignItems: 'center' },
-  submitText: { color: '#fff', fontSize: 15, fontWeight: '600', letterSpacing: 0.5 },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: '#e0dcff' },
-  dividerText: { fontSize: 12, color: '#aaa' },
-  appleBtn: { width: '100%', height: 48 },
-  googleBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 10, backgroundColor: '#fff', borderRadius: 12,
-    borderWidth: 1.5, borderColor: '#DDD8FF', padding: 13,
-  },
-  googleIcon: { width: 20, height: 20 },
-  googleText: { fontSize: 14, fontWeight: '500', color: '#1a1a2e' },
-  footer: { textAlign: 'center', marginTop: 24, fontSize: 13, color: '#aaa' },
-  footerLink: { color: '#7B7BAA', fontWeight: '600' },
-  legalText: { fontSize: 11, color: '#8888bb', textAlign: 'center', lineHeight: 16, paddingHorizontal: 4, marginTop: 20 },
-  legalLink: { color: '#5B52F0', fontWeight: '600', textDecorationLine: 'underline' },
-});
+const useStyles = creerStyles(c => StyleSheet.create({
+  accueil: { flex: 1, backgroundColor: MARQUE.navy },
+  panneau: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: c.accent, paddingHorizontal: MARGE + 4, paddingTop: 24 },
+  devise: { fontSize: 46, lineHeight: 45, letterSpacing: -2.2 },
+  promesse: { marginTop: 12 },
+  boutons: { gap: 10, marginTop: 20, marginBottom: 14 },
+  apple: { height: 52, width: '100%' },
+  google: { height: 52, borderRadius: RAYONS.bouton, backgroundColor: MARQUE.blanc, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  googleTexte: { color: MARQUE.navy },
+  logoGoogle: { width: 20, height: 20 },
+  email: { height: 52, borderRadius: RAYONS.bouton, backgroundColor: MARQUE.voileLeger, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  regles: { textAlign: 'center', fontSize: 12.5, lineHeight: 17 },
+  souligne: { textDecorationLine: 'underline' },
+  retour: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  bloc: { gap: 10 },
+  segments: { flexDirection: 'row', height: 52, borderRadius: 26, backgroundColor: c.surface, padding: 4 },
+  segment: { flex: 1, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  segmentActif: { backgroundColor: c.selection },
+  lien: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  pied: { paddingHorizontal: MARGE, paddingTop: 12, backgroundColor: c.fond },
+}));

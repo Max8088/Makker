@@ -2,10 +2,10 @@
   "expo": {
     "name": "Makker",
     "slug": "makker",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "scheme": "makker",
     "ios": {
       "supportsTablet": false,
@@ -13,6 +13,8 @@
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "fr",
+        "CFBundleAllowMixedLocalizations": true,
         "NSLocationWhenInUseUsageDescription": "Makker utilise ta position pour te montrer les sorties près de chez toi.",
         "NSPhotoLibraryUsageDescription": "Makker accède à tes photos pour que tu puisses choisir ta photo de profil.",
         "NSCameraUsageDescription": "Makker accède à l'appareil photo pour que tu puisses prendre ta photo de profil."
@@ -41,7 +43,7 @@
         {
           "image": "./assets/splash-logo.png",
           "imageWidth": 80,
-          "backgroundColor": "#F4F3FF"
+          "backgroundColor": "#101126"
         }
       ]
     ],

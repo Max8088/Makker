@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Animated, PanResponder, Dimensions, StyleSheet, View } from 'react-native';
+import { Animated, Dimensions, Easing, PanResponder, StyleSheet, View } from 'react-native';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.3;  // 30% de l'écran suffit
@@ -12,6 +12,9 @@ type Props = {
 
 export default function SwipeBack({ onSwipeBack, children }: Props) {
   const translateX = useRef(new Animated.Value(0)).current;
+  // Le geste est créé une seule fois : on garde la dernière version de la fonction de retour.
+  const retour = useRef(onSwipeBack);
+  retour.current = onSwipeBack;
   const isActive = useRef(false);
 
   const overlayOpacity = translateX.interpolate({
@@ -34,7 +37,7 @@ export default function SwipeBack({ onSwipeBack, children }: Props) {
       onMoveShouldSetPanResponder: (evt, gestureState) => {
         const touchX = evt.nativeEvent.pageX;
         const isFromZone = touchX <= EDGE_WIDTH;          // zone large
-        const isRightward = gestureState.dx > 5;          // seuil bas
+        const isRightward = gestureState.dx > 10;         // un simple appui ne doit pas déclencher le retour
         const isMoreHorizThanVert = Math.abs(gestureState.dx) > Math.abs(gestureState.dy) * 0.5; // tolérant
         return isFromZone && isRightward && isMoreHorizThanVert;
       },
@@ -59,20 +62,26 @@ export default function SwipeBack({ onSwipeBack, children }: Props) {
         const velocity = gestureState.vx;
 
         if (gestureState.dx > SWIPE_THRESHOLD || velocity > 0.5) {
+          // La page finit sa course à la vitesse du doigt, et jamais en plus de 140 ms.
+          const reste = SCREEN_WIDTH - Math.max(0, gestureState.dx);
+          const vitesse = Math.max(velocity, 1.6); // en points par milliseconde
           Animated.timing(translateX, {
             toValue: SCREEN_WIDTH,
-            duration: 200,
+            duration: Math.min(140, Math.max(70, reste / vitesse)),
+            easing: Easing.out(Easing.quad),
             useNativeDriver: true,
           }).start(() => {
-            translateX.setValue(0);
-            onSwipeBack();
+            // D'abord fermer la page. Si on la remettait en place avant, elle réapparaîtrait le temps d'une image.
+            retour.current();
+            // Si elle reste affichée malgré tout, on la ramène un peu plus tard.
+            setTimeout(() => translateX.setValue(0), 500);
           });
         } else {
           Animated.spring(translateX, {
             toValue: 0,
             useNativeDriver: true,
-            bounciness: 3,
-            speed: 16,
+            bounciness: 0,
+            speed: 24,
           }).start();
         }
       },
@@ -104,16 +113,14 @@ export default function SwipeBack({ onSwipeBack, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: 'transparent' },
+  // `isolation` : sans ça, sur iPhone, la page glissante passerait devant les pages ouvertes par-dessus.
+  root: { flex: 1, isolation: 'isolate', zIndex: 0 },
   overlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: '#000',
-    zIndex: 0,
   },
   container: {
-    backgroundColor: 'transparent',
     flex: 1,
-    zIndex: 1,
   },
   leftShadow: {
     position: 'absolute',
