@@ -62,7 +62,7 @@ migration écrite d'abord, appliquée après l'accord de Maxime.
 |---|---|
 | Sorties répétées (une fois, chaque semaine, toutes les 2 semaines) : une sortie par date, reliées en série, créées 8 semaines à l'avance puis prolongées ; annuler une date ou la série (codé le 14/12/2026, PR 24 ; migration appliquée par Maxime le 14/12/2026, tâche de nuit `makker-prolonger-series` active) | gros |
 | ~~Calcul automatique : 2 valeurs parmi durée, distance et allure, la 3e se calcule (km/h pour le vélo, min/km à pied)~~ (fait le 14/12/2026, PR 25) | ~~petit~~ |
-| ~~Point de rendez-vous et tracé réservés aux inscrits, protégés côté serveur (table lisible seulement par les inscrits et l'organisateur) ; avant l'inscription, quartier et cercle de 500 m~~ (fait le 14/12/2026, PR 26 ; migration appliquée, correctif `20261214000400_rdv_commune.sql` à appliquer) | ~~moyen~~ |
+| ~~Point de rendez-vous et tracé réservés aux inscrits, protégés côté serveur (table lisible seulement par les inscrits et l'organisateur) ; avant l'inscription, quartier et cercle de 500 m~~ (fait le 14/12/2026, PR 26 ; migrations appliquées et vérifiées le 14/12/2026) | ~~moyen~~ |
 | Liste d'attente : quand une place se libère, le premier est inscrit et prévenu | moyen |
 | Matériel (facultatif) et rappel la veille vers 18 h (tâche planifiée Supabase + Edge Function) | moyen |
 | Badge « Organisateur vérifié » pour les clubs et magasins (activé depuis l'Admin) | petit |
