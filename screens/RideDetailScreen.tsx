@@ -18,6 +18,7 @@ import {
   NIVEAUX, ajouterInscrits, avecDelai, chiffres, dateComplete, debutSortie, estAVenir, etatSortie, infosSport, places,
   rejoindre, seRetirer, titreSortie, type Sortie, type SortieAffichee,
 } from '../lib/sorties';
+import { demanderSuppression, nomRythme, rythmeDe, type Rythme } from '../lib/series';
 import { supabase } from '../lib/supabase';
 import { MARGE, MARQUE, RAYONS, creerStyles, useCouleurs } from '../theme';
 import EditRideScreen from './EditRideScreen';
@@ -41,6 +42,7 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
   const [profil, setProfil] = useState<string | null>(null);
   const [modifier, setModifier] = useState(false);
   const [defile, setDefile] = useState(false);
+  const [rythme, setRythme] = useState<Rythme | null>(null);
 
   const monte = useRef(true);
   useEffect(() => {
@@ -51,10 +53,11 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
   const charger = useCallback(async () => {
     try {
       const { data: { session } } = await avecDelai(supabase.auth.getSession());
-      const [complete] = await avecDelai(ajouterInscrits([brute]));
+      const [[complete], r] = await avecDelai(Promise.all([ajouterInscrits([brute]), rythmeDe(brute.serie_id).catch(() => null)]));
       if (!monte.current) return;
       setMoi(session?.user?.id ?? null);
       setSortie(complete);
+      setRythme(r);
     } catch (e) {
       console.error('Erreur chargement de la sortie:', e);
     } finally {
@@ -90,23 +93,7 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
     ]);
   };
 
-  const supprimer = () => {
-    Alert.alert('Supprimer la sortie ?', 'Les inscrits ne la verront plus. C’est définitif.', [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Supprimer', style: 'destructive', onPress: async () => {
-          try {
-            const { error } = await avecDelai(Promise.resolve(supabase.from('sorties').delete().eq('id', sortie.id)));
-            if (error) throw error;
-            onBack();
-          } catch (e) {
-            console.error('Erreur suppression:', e);
-            Alert.alert('Suppression impossible', 'Vérifie ta connexion et réessaie.');
-          }
-        },
-      },
-    ]);
-  };
+  const supprimer = () => demanderSuppression(sortie, 'Les inscrits ne la verront plus. C’est définitif.', onBack);
 
   const partager = async () => {
     try {
@@ -163,6 +150,12 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
             </View>
             <Texte variante="affiche" couleur="surAccent" accessibilityRole="header">{titreSortie(sortie)}</Texte>
             <Texte variante="corpsFort" couleur="surAccent">{dateComplete(sortie.debut)}</Texte>
+            {rythme && (
+              <View style={styles.sport}>
+                <Icone nom="repeat" taille={19} poids="gras" couleur={MARQUE.blanc} />
+                <Texte variante="detailFort" couleur="surAccentDoux">{nomRythme(rythme)}</Texte>
+              </View>
+            )}
           </View>
 
           <View style={styles.corps}>

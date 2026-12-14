@@ -7,7 +7,7 @@ import re, subprocess, sys, pathlib
 NOMS = """arrow-clockwise arrow-left bell calendar-check bicycle calendar-blank camera caret-down caret-left caret-right caret-up
 chat-circle chat-circle-text check clock copy dots-three download-simple envelope-simple eye eye-slash file-text flag gear-six gender-female gender-male
 handshake image instagram-logo link-simple list-bullets lock-simple magnifying-glass map-pin map-trifold minus
-moon mountains navigation-arrow paper-plane-right path pencil-simple person-simple-hike person-simple-run plus prohibit qr-code
+moon mountains navigation-arrow paper-plane-right path pencil-simple person-simple-hike person-simple-run plus prohibit qr-code repeat
 seal-check share-network shield-check sign-out sliders-horizontal star sun sun-horizon trash user users-three video-camera warning-circle whatsapp-logo
 wifi-slash x""".split()
 POIDS = {'regular': ('Phosphor.ttf', 'MakkerIcones'), 'bold': ('Phosphor-Bold.ttf', 'MakkerIconesGras'), 'fill': ('Phosphor-Fill.ttf', 'MakkerIconesPlein')}

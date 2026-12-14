@@ -48,6 +48,7 @@ export const ICONES = {
   'plus': 0xe3d4,
   'prohibit': 0xe3de,
   'qr-code': 0xe3e6,
+  'repeat': 0xe3f6,
   'seal-check': 0xe606,
   'share-network': 0xe408,
   'shield-check': 0xe40c,

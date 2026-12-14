@@ -16,6 +16,7 @@ import {
 import { useConversationOuverte } from '../lib/conversationOuverte';
 import { photoDeSortie } from '../lib/photos';
 import { ajouterInscrits, avecDelai, debutSortie, heureCourte, places, seRetirer, titreJour, titreSortie, type Personne, type Sortie, type SortieAffichee } from '../lib/sorties';
+import { demanderSuppression } from '../lib/series';
 import { supabase } from '../lib/supabase';
 import { envoyerFichier } from '../lib/upload';
 import { MARQUE, RAYONS, creerStyles, useCouleurs } from '../theme';
@@ -212,20 +213,7 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
     },
   ]);
 
-  const supprimerSortie = () => Alert.alert('Supprimer la sortie ?', 'Les inscrits ne la verront plus, et la conversation disparaîtra. C’est définitif.', [
-    { text: 'Annuler', style: 'cancel' },
-    {
-      text: 'Supprimer', style: 'destructive', onPress: async () => {
-        const { error } = await supabase.from('sorties').delete().eq('id', brute.id);
-        if (error) {
-          console.error('Erreur suppression:', error);
-          Alert.alert('Suppression impossible', 'Vérifie ta connexion et réessaie.');
-          return;
-        }
-        onBack();
-      },
-    },
-  ]);
+  const supprimerSortie = () => demanderSuppression(brute, 'Les inscrits ne la verront plus, et la conversation disparaîtra. C’est définitif.', onBack);
 
   const menu = () => Alert.alert(titreSortie(sortie), undefined, [
     { text: 'Voir la sortie', onPress: voirSortie },

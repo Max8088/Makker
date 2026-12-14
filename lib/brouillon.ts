@@ -1,4 +1,5 @@
 import { texteLieu, type Lieu } from './lieux';
+import type { Rythme } from './series';
 import { debutSortie, type Sortie, type Sport } from './sorties';
 
 /** Une sortie en cours de création ou de modification. */
@@ -18,6 +19,8 @@ export type Brouillon = {
   /** Vide tant que l'organisateur n'a pas choisi de nom : on en propose un. */
   titre: string;
   description: string;
+  /** Seulement à la création : une seule fois, chaque semaine ou toutes les 2 semaines. */
+  rythme: Rythme;
 };
 
 export const estVelo = (s: Sport) => s === 'route' || s === 'vtt';
@@ -38,7 +41,7 @@ export const PAS: Record<Sport, { distance: number; allure: number; allureMin: n
 };
 
 export const nouveauBrouillon = (sport: Sport = 'route', niveau = 'intermediaire'): Brouillon => ({
-  sport, niveau, lieu: null, jour: null, minutes: 9 * 60, places: 8, genre: 'mixte', titre: '', description: '', ...DEPART[sport],
+  sport, niveau, lieu: null, jour: null, minutes: 9 * 60, places: 8, genre: 'mixte', titre: '', description: '', rythme: 0, ...DEPART[sport],
 });
 
 export const changerSport = (b: Brouillon, sport: Sport): Brouillon =>
@@ -64,6 +67,7 @@ export function brouillonDepuis(s: Sortie): Brouillon {
     genre: s.genre_requis || 'mixte',
     titre: s.titre,
     description: s.description ?? '',
+    rythme: 0,
   };
 }
 
