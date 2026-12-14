@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { PAS, estVelo, texteAllure, titrePropose, type Brouillon } from '../../lib/brouillon';
+import { DUREE, PAS, calculee, estVelo, regler, texteAllure, texteDuree, titrePropose, type Brouillon, type Lie } from '../../lib/brouillon';
 import { creerStyles } from '../../theme';
 import ChoixNiveau from '../ChoixNiveau';
 import Champ from '../ui/Champ';
@@ -16,18 +16,22 @@ const OUVERT_A = [{ id: 'mixte', nom: 'Tout le monde' }, { id: 'femmes', nom: 'F
 export default function EtapeDetails({ b, changer }: Props) {
   const styles = useStyles();
   const pas = PAS[b.sport];
+  const calc = calculee(b);
+  const note = (x: Lie) => (x === calc ? 'calculée' : undefined);
   return (
     <View style={styles.page}>
       <Texte variante="titre" accessibilityRole="header">Pour quel niveau ?</Texte>
       <ChoixNiveau sport={b.sport} valeur={b.niveau} onChange={niveau => changer({ ...b, niveau })} />
 
       <View style={styles.bloc}>
-        <Compteur libelle="Distance" valeur={b.distance} pas={pas.distance} min={1} max={400} unite="km" onChange={distance => changer({ ...b, distance })} />
-        <Compteur libelle="Dénivelé" valeur={b.denivele} pas={50} min={0} max={9000} unite="m" onChange={denivele => changer({ ...b, denivele })} />
+        <Compteur libelle="Distance" note={note('distance')} valeur={b.distance} pas={pas.distance} min={1} max={400} unite="km" onChange={v => changer(regler(b, 'distance', v))} />
+        <Compteur libelle="Durée" note={note('duree')} valeur={b.duree} pas={DUREE.pas} min={DUREE.min} max={DUREE.max} texte={texteDuree(b.duree)} onChange={v => changer(regler(b, 'duree', v))} />
         <Compteur
-          libelle={estVelo(b.sport) ? 'Vitesse' : 'Allure'} valeur={b.allure} pas={pas.allure} min={pas.allureMin} max={pas.allureMax}
-          texte={texteAllure(b)} onChange={allure => changer({ ...b, allure })}
+          libelle={estVelo(b.sport) ? 'Vitesse' : 'Allure'} note={note('allure')} valeur={b.allure} pas={pas.allure} min={pas.allureMin} max={pas.allureMax}
+          texte={texteAllure(b)} onChange={v => changer(regler(b, 'allure', v))}
         />
+        <Texte variante="petit" couleur="texteDoux" style={styles.aide}>Règles-en deux, la troisième se calcule.</Texte>
+        <Compteur libelle="Dénivelé" valeur={b.denivele} pas={50} min={0} max={9000} unite="m" onChange={denivele => changer({ ...b, denivele })} />
         <Compteur libelle="Places, toi compris" valeur={b.places} pas={1} min={2} max={20} texte={String(b.places)} onChange={places => changer({ ...b, places })} />
       </View>
 
@@ -49,5 +53,6 @@ const useStyles = creerStyles(() => StyleSheet.create({
   page: { gap: 12 },
   suite: { marginTop: 14 },
   bloc: { marginTop: 8 },
+  aide: { marginTop: 2, marginBottom: 6 },
   puces: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 }));
