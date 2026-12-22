@@ -1,0 +1,23 @@
+{
+  "route-1": { "sport": "route", "x": 0.5, "y": 0.36, "zoomMini": 1.6, "auteur": "Diego Rodriguez (@gogo_atx)", "source": "https://unsplash.com/photos/OlSIZV0AeAw", "retouche": "logos effacés à la main : ne pas reconvertir" },
+  "route-2": { "sport": "route", "x": 0.64, "y": 0.42, "zoomMini": 1.25, "moment": "soir", "auteur": "@dafidvor", "source": "https://unsplash.com/photos/dsIyg_6406g", "zoom": 1.2 },
+  "route-3": { "sport": "route", "x": 0.58, "y": 0.78, "zoom": 1.25, "zoomMini": 2.2, "auteur": "@t_rampersad", "source": "https://unsplash.com/photos/95-YnGEj-wA" },
+  "route-4": { "sport": "route", "x": 0.48, "y": 0.64, "zoom": 1.3, "zoomMini": 2.2, "auteur": "@mmagnemyr", "source": "https://unsplash.com/photos/nGt71kRwUOw" },
+  "route-5": { "sport": "route", "x": 0.5, "y": 0.73, "zoom": 1.2, "zoomMini": 2.2, "auteur": "@adriendlf", "source": "https://unsplash.com/photos/XkABpGkQ7HE" },
+  "vtt-3": { "sport": "vtt", "x": 0.52, "y": 0.58, "zoomMini": 1, "moment": "soir", "auteur": "@andreicastanha", "source": "https://unsplash.com/photos/SBzaPr3VmH0" },
+  "vtt-2": { "sport": "vtt", "x": 0.7, "y": 0.7, "zoomMini": 1.7, "auteur": "@gm_luvi_design", "source": "https://unsplash.com/photos/hC_aLOAFNxk", "clarte": 1.4 },
+  "vtt-4": { "sport": "vtt", "x": 0.77, "y": 0.42, "zoomMini": 1.8, "auteur": "@seanbenesh", "source": "https://unsplash.com/photos/jxJfwSTam88" },
+  "vtt-5": { "sport": "vtt", "x": 0.71, "y": 0.82, "zoom": 1.2, "zoomMini": 1.6, "auteur": "@lachlanbikes", "source": "https://unsplash.com/photos/S9v_EPJfGys" },
+  "vtt-6": { "sport": "vtt", "x": 0.64, "y": 0.5, "zoom": 1.4, "zoomMini": 2.2, "auteur": "@sir_jarvis", "source": "https://unsplash.com/photos/PQdO__skzE0", "clarte": 1.35 },
+  "trail-1": { "sport": "trail", "x": 0.49, "y": 0.5, "zoomMini": 1.5, "auteur": "Lucas Canino (@lcanino)", "source": "https://unsplash.com/photos/lUNh8-Zhqo4" },
+  "trail-3": { "sport": "trail", "x": 0.34, "y": 0.67, "zoomMini": 3, "moment": "soir", "auteur": "@todd_diemer", "source": "https://unsplash.com/photos/ckfkPwCEMNs" },
+  "trail-4": { "sport": "trail", "x": 0.38, "y": 0.4, "zoomMini": 1.1, "auteur": "@benmoose", "source": "https://unsplash.com/photos/88radmUkRKA", "clarte": 1.6 },
+  "trail-5": { "sport": "trail", "x": 0.4, "y": 0.74, "zoom": 1.4, "zoomMini": 2.5, "auteur": "@rikaichinose", "source": "https://unsplash.com/photos/4WumT0ddLIE" },
+  "trail-6": { "sport": "trail", "x": 0.6, "y": 0.52, "zoomMini": 1.05, "auteur": "@dcbelanger", "source": "https://unsplash.com/photos/7o31teZBKqQ" },
+  "running-4": { "sport": "running", "x": 0.47, "y": 0.62, "zoom": 1.15, "zoomMini": 1.5, "auteur": "@yuvalz", "source": "https://unsplash.com/photos/Xp07I3tG68I" },
+  "running-1": { "sport": "running", "x": 0.55, "y": 0.45, "zoomMini": 1.2, "auteur": "Pierre-Antoine Franck (@pierreantoinef)", "source": "https://unsplash.com/photos/u7-4f6NlGtw" },
+  "running-3": { "sport": "running", "x": 0.42, "y": 0.45, "zoomMini": 1, "moment": "nuit", "auteur": "@alicolina", "source": "https://unsplash.com/photos/Gz0DZY8GKlI", "effacer": [[835, 765, 970, 840, 0, 72], [1510, 738, 1610, 796, -104, 0], [1090, 522, 1172, 582, 72, 4]] },
+  "running-5": { "sport": "running", "x": 0.68, "y": 0.66, "zoom": 1.2, "zoomMini": 1.4, "auteur": "@echogolf", "source": "https://unsplash.com/photos/dHkniR1qRvQ" },
+  "running-6": { "sport": "running", "x": 0.75, "y": 0.66, "zoomMini": 1.3, "moment": "soir", "auteur": "@joshdatsu", "source": "https://unsplash.com/photos/k27fjLXCuuo" },
+  "running-7": { "sport": "running", "x": 0.5, "y": 0.53, "zoomMini": 1.6, "auteur": "@olek_bznv_photo", "source": "https://unsplash.com/photos/gcNvTvV5uLA" }
+}
