@@ -16,6 +16,8 @@ import {
 import { useConversationOuverte } from '../lib/conversationOuverte';
 import { photoDeSortie } from '../lib/photos';
 import { ajouterInscrits, avecDelai, debutSortie, heureCourte, places, seRetirer, titreJour, titreSortie, type Personne, type Sortie, type SortieAffichee } from '../lib/sorties';
+import { chargerRdv } from '../lib/rdv';
+import { demanderSuppression } from '../lib/series';
 import { supabase } from '../lib/supabase';
 import { envoyerFichier } from '../lib/upload';
 import { MARQUE, RAYONS, creerStyles, useCouleurs } from '../theme';
@@ -34,6 +36,13 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
   const [sortie, setSortie] = useState<SortieAffichee>(() => ({ inscrits: [], ...brute, debut: debutSortie(brute) }));
   const [messages, setMessages] = useState<MessageChat[]>([]);
   const [personnes, setPersonnes] = useState<Record<string, Personne>>({});
+  /** Le point de rendez-vous exact : on est dans le groupe, donc inscrit (ou organisateur). */
+  const [rdvLieu, setRdvLieu] = useState<string | null>(null);
+  useEffect(() => {
+    let actif = true;
+    chargerRdv(brute.id).then(r => { if (actif) setRdvLieu(r?.lieu || null); }).catch(e => console.error('Erreur point de départ:', e));
+    return () => { actif = false; };
+  }, [brute.id]);
   const [moi, setMoi] = useState<string | null>(null);
   const [chargement, setChargement] = useState(true);
   const [envoiMedia, setEnvoiMedia] = useState(false);
@@ -212,20 +221,7 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
     },
   ]);
 
-  const supprimerSortie = () => Alert.alert('Supprimer la sortie ?', 'Les inscrits ne la verront plus, et la conversation disparaîtra. C’est définitif.', [
-    { text: 'Annuler', style: 'cancel' },
-    {
-      text: 'Supprimer', style: 'destructive', onPress: async () => {
-        const { error } = await supabase.from('sorties').delete().eq('id', brute.id);
-        if (error) {
-          console.error('Erreur suppression:', error);
-          Alert.alert('Suppression impossible', 'Vérifie ta connexion et réessaie.');
-          return;
-        }
-        onBack();
-      },
-    },
-  ]);
+  const supprimerSortie = () => demanderSuppression(brute, 'Les inscrits ne la verront plus, et la conversation disparaîtra. C’est définitif.', onBack);
 
   const menu = () => Alert.alert(titreSortie(sortie), undefined, [
     { text: 'Voir la sortie', onPress: voirSortie },
@@ -241,7 +237,7 @@ export default function GroupChatScreen({ sortie: brute, onBack }: Props) {
   );
 
   const jour = titreJour(sortie.debut);
-  const lieu = (sortie.lieu_rencontre || sortie.lieu || '').split(', ')[0];
+  const lieu = (rdvLieu || sortie.lieu_rencontre || sortie.lieu || '').split(', ')[0];
 
   const entete = (
     <>

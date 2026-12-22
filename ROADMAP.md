@@ -3,7 +3,7 @@
 Backlog et décisions. Mis à jour par Claude à la fin de chaque tâche.
 Tailles : **petit** (moins d'une demi-journée), **moyen** (1 à 2 jours), **gros** (plusieurs jours).
 
-_Dernière mise à jour : 14/12/2026_
+_Dernière mise à jour : 22/12/2026_
 
 ## État des lieux (10/12/2026)
 
@@ -54,15 +54,16 @@ migration écrite d'abord, appliquée après l'accord de Maxime.
 | ~~Captures App Store au format demandé, avec une phrase courte, et texte « Nouveautés »~~ (fait le 14/12/2026) | ~~moyen~~ |
 | ~~Build TestFlight~~ (1.2.0 build 12, testé par Maxime le 14/12/2026) ; Maxime soumet à Apple | petit |
 | ~~Appliquer la migration `20261214000100_avis.sql` (table `feedback`)~~ (appliquée par Maxime le 14/12/2026) | ~~petit~~ |
-| Remplacer la capture App Store de la carte par une vraie capture d'iPhone (la carte du banc d'essai est une imitation) | petit |
+| ~~Remplacer la capture App Store de la carte par une vraie capture d'iPhone~~ (fait le 22/12/2026) | ~~petit~~ |
+| Carte : au premier cadrage, laisser de la place sous les épingles du bas (elles peuvent se cacher derrière la flèche et « Autour de moi ») | petit |
 
 ### Phase 2 : fonctions inspirées de Rovent, dans cet ordre
 
 | Tâche | Taille |
 |---|---|
-| Sorties répétées (une fois, chaque semaine, toutes les 2 semaines) : une sortie par date, reliées en série, créées 8 semaines à l'avance puis prolongées ; annuler une date ou la série | gros |
-| Calcul automatique : 2 valeurs parmi durée, distance et allure, la 3e se calcule (km/h pour le vélo, min/km à pied) | petit |
-| Point de rendez-vous et tracé réservés aux inscrits, protégés côté serveur (table lisible seulement par les inscrits et l'organisateur) ; avant l'inscription, quartier et cercle de 500 m | moyen |
+| ~~Sorties répétées (une fois, chaque semaine, toutes les 2 semaines) : une sortie par date, reliées en série, créées 8 semaines à l'avance puis prolongées ; annuler une date ou la série~~ (fait le 14/12/2026, PR 24 ; tâche de nuit `makker-prolonger-series` : 8 passages réussis au 22/12/2026) | ~~gros~~ |
+| ~~Calcul automatique : 2 valeurs parmi durée, distance et allure, la 3e se calcule (km/h pour le vélo, min/km à pied)~~ (fait le 14/12/2026, PR 25) | ~~petit~~ |
+| ~~Point de rendez-vous et tracé réservés aux inscrits, protégés côté serveur (table lisible seulement par les inscrits et l'organisateur) ; avant l'inscription, quartier et cercle de 500 m~~ (fait le 14/12/2026, PR 26 ; migrations appliquées et vérifiées le 14/12/2026) | ~~moyen~~ |
 | Liste d'attente : quand une place se libère, le premier est inscrit et prévenu | moyen |
 | Matériel (facultatif) et rappel la veille vers 18 h (tâche planifiée Supabase + Edge Function) | moyen |
 | Badge « Organisateur vérifié » pour les clubs et magasins (activé depuis l'Admin) | petit |
@@ -168,6 +169,12 @@ dans l'interface.
 - 11/12/2026 : le nom de famille n'est plus demandé à l'inscription.
 - 14/12/2026 : la version 1.2.0 (build 12) est celle envoyée à Apple. « Noter Makker » ouvre la page d'avis de
   l'App Store (recommandation d'Apple pour un bouton), sans la fenêtre de note intégrée.
+- 14/12/2026 : la phase 2 est testée sur TestFlight en 1.3.0, sans toucher à la 1.2.0 envoyée à Apple.
+- 22/12/2026 : règle des photos. On ne montre que des gens qui font du sport ensemble, au moins deux : une
+  photo de sportif seul est contraire à la vision de Makker. Cinq photos ou plus par sport, en noir et blanc,
+  et une photo de fin de journée pour les footings du soir. Ajouter une photo : voir `scripts/photos.py`.
+- 22/12/2026 : la 1.3.0 (build 13) est testée par Maxime. Elle remplace la 1.2.0, jamais publiée, pour
+  la prochaine publication sur l'App Store : seule la 1.3.0 montre l'adresse exacte aux inscrits.
 - 14/12/2026 : planche 9 (apparence claire) validée : Clair, Sombre ou Automatique dans les Réglages.
 - 11/12/2026 : à garder pour Apple : règles à l'accueil et à l'inscription, Signaler (appui long sur un message,
   de groupe ou privé, et menu du profil), Bloquer (menu du profil), Supprimer mon compte (Réglages).

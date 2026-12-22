@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { Marker } from 'react-native-maps';
+import { Circle, Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '../components/Avatars';
 import BarreEtat from '../components/BarreEtat';
@@ -18,6 +18,8 @@ import {
   NIVEAUX, ajouterInscrits, avecDelai, chiffres, dateComplete, debutSortie, estAVenir, etatSortie, infosSport, places,
   rejoindre, seRetirer, titreSortie, type Sortie, type SortieAffichee,
 } from '../lib/sorties';
+import { RAYON_RDV, chargerRdv, type Rdv } from '../lib/rdv';
+import { demanderSuppression, nomRythme, rythmeDe, type Rythme } from '../lib/series';
 import { supabase } from '../lib/supabase';
 import { MARGE, MARQUE, RAYONS, creerStyles, useCouleurs } from '../theme';
 import EditRideScreen from './EditRideScreen';
@@ -41,6 +43,11 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
   const [profil, setProfil] = useState<string | null>(null);
   const [modifier, setModifier] = useState(false);
   const [defile, setDefile] = useState(false);
+  const [rythme, setRythme] = useState<Rythme | null>(null);
+  /** L'adresse exacte, pour les inscrits et l'organisateur. */
+  const [rdv, setRdv] = useState<Rdv | null>(null);
+  // Le point exact pour les inscrits ; pour les autres, la commune et un cercle d'environ 500 m.
+  const exact = rdv?.latitude && rdv?.longitude ? { ...rdv, latitude: rdv.latitude, longitude: rdv.longitude } : null;
 
   const monte = useRef(true);
   useEffect(() => {
@@ -51,10 +58,14 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
   const charger = useCallback(async () => {
     try {
       const { data: { session } } = await avecDelai(supabase.auth.getSession());
-      const [complete] = await avecDelai(ajouterInscrits([brute]));
+      const [[complete], r, point] = await avecDelai(Promise.all([
+        ajouterInscrits([brute]), rythmeDe(brute.serie_id).catch(() => null), chargerRdv(brute.id).catch(() => null),
+      ]));
       if (!monte.current) return;
       setMoi(session?.user?.id ?? null);
       setSortie(complete);
+      setRythme(r);
+      setRdv(point);
     } catch (e) {
       console.error('Erreur chargement de la sortie:', e);
     } finally {
@@ -90,23 +101,7 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
     ]);
   };
 
-  const supprimer = () => {
-    Alert.alert('Supprimer la sortie ?', 'Les inscrits ne la verront plus. C’est définitif.', [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Supprimer', style: 'destructive', onPress: async () => {
-          try {
-            const { error } = await avecDelai(Promise.resolve(supabase.from('sorties').delete().eq('id', sortie.id)));
-            if (error) throw error;
-            onBack();
-          } catch (e) {
-            console.error('Erreur suppression:', e);
-            Alert.alert('Suppression impossible', 'Vérifie ta connexion et réessaie.');
-          }
-        },
-      },
-    ]);
-  };
+  const supprimer = () => demanderSuppression(sortie, 'Les inscrits ne la verront plus. C’est définitif.', onBack);
 
   const partager = async () => {
     try {
@@ -117,7 +112,8 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
   };
 
   const ouvrirPlans = () => {
-    const point = `${sortie.latitude},${sortie.longitude}`;
+    if (!exact) return;
+    const point = `${exact.latitude},${exact.longitude}`;
     const nom = encodeURIComponent(lieu);
     Linking.openURL(Platform.OS === 'ios' ? `maps://?q=${nom}&ll=${point}` : `geo:${point}?q=${point}(${nom})`).catch(() => {});
   };
@@ -132,8 +128,8 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
   const sport = infosSport(sortie.sport);
   const niveau = NIVEAUX[sortie.niveau]?.nom.toLowerCase();
   const photo = photoDeSortie(sortie);
-  const lieu = sortie.lieu_rencontre || sortie.lieu || 'Point de départ';
-  const situee = !!sortie.latitude && !!sortie.longitude;
+  const lieu = exact?.lieu || sortie.lieu_rencontre || sortie.lieu || 'Point de départ';
+  const situee = !!exact || (!!sortie.latitude && !!sortie.longitude);
   const hauteurPhoto = 244 + haut;
   const libres = sortie.participants_max ? Math.max(0, sortie.participants_max - sortie.inscrits.length) : 0;
 
@@ -163,6 +159,12 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
             </View>
             <Texte variante="affiche" couleur="surAccent" accessibilityRole="header">{titreSortie(sortie)}</Texte>
             <Texte variante="corpsFort" couleur="surAccent">{dateComplete(sortie.debut)}</Texte>
+            {rythme && (
+              <View style={styles.sport}>
+                <Icone nom="repeat" taille={19} poids="gras" couleur={MARQUE.blanc} />
+                <Texte variante="detailFort" couleur="surAccentDoux">{nomRythme(rythme)}</Texte>
+              </View>
+            )}
           </View>
 
           <View style={styles.corps}>
@@ -211,25 +213,33 @@ export default function RideDetailScreen({ sortie: brute, onBack }: Props) {
 
             <Texte variante="sousTitre" accessibilityRole="header" style={styles.titre}>Départ</Texte>
             <Pressable
-              style={({ pressed }) => [styles.depart, pressed && situee && { opacity: 0.8 }]}
-              onPress={situee ? ouvrirPlans : undefined} disabled={!situee}
-              accessibilityRole="button" accessibilityLabel={`Départ : ${lieu}. Ouvrir dans ${Platform.OS === 'ios' ? 'Plans' : 'la carte'}`}
+              style={({ pressed }) => [styles.depart, pressed && exact && { opacity: 0.8 }]}
+              onPress={exact ? ouvrirPlans : undefined} disabled={!exact}
+              accessibilityRole={exact ? 'button' : undefined}
+              accessibilityLabel={exact ? `Départ : ${lieu}. Ouvrir dans ${Platform.OS === 'ios' ? 'Plans' : 'la carte'}` : `Départ vers ${lieu}. Le point exact s'affiche quand tu t'inscris.`}
             >
               {situee && (
-                <View pointerEvents="none">
+                <View pointerEvents="none" key={exact ? 'exact' : 'zone'}>
                   <Carte
                     style={styles.carte}
-                    initialRegion={{ latitude: sortie.latitude!, longitude: sortie.longitude!, latitudeDelta: 0.012, longitudeDelta: 0.012 }}
+                    initialRegion={exact
+                      ? { latitude: exact.latitude, longitude: exact.longitude, latitudeDelta: 0.012, longitudeDelta: 0.012 }
+                      : { latitude: sortie.latitude!, longitude: sortie.longitude!, latitudeDelta: 0.03, longitudeDelta: 0.03 }}
                     scrollEnabled={false} zoomEnabled={false}
                   >
-                    <Marker coordinate={{ latitude: sortie.latitude!, longitude: sortie.longitude! }} pinColor={c.accent} />
+                    {exact
+                      ? <Marker coordinate={{ latitude: exact.latitude, longitude: exact.longitude }} pinColor={c.accent} />
+                      : <Circle center={{ latitude: sortie.latitude!, longitude: sortie.longitude! }} radius={RAYON_RDV} strokeWidth={2} strokeColor={c.accent} fillColor={MARQUE.zone} />}
                   </Carte>
                 </View>
               )}
               <View style={styles.lieu}>
                 <Icone nom="map-pin" taille={22} poids="plein" />
-                <Texte variante="nom" style={{ flex: 1 }}>{lieu}</Texte>
-                {situee && <Icone nom="caret-right" taille={18} poids="gras" couleur={c.texteDoux} />}
+                <View style={{ flex: 1 }}>
+                  <Texte variante="nom">{lieu}</Texte>
+                  {!exact && <Texte variante="petit" couleur="texteDoux">Le point exact s’affiche quand tu t’inscris.</Texte>}
+                </View>
+                {exact && <Icone nom="caret-right" taille={18} poids="gras" couleur={c.texteDoux} />}
               </View>
             </Pressable>
 

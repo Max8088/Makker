@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
 import { adressePhoto, type Photo } from '../lib/photos';
 import { infosSport } from '../lib/sorties';
-import { MARQUE, useCouleurs } from '../theme';
+import { useCouleurs } from '../theme';
 import Icone from './ui/Icone';
 
 type Props = {
@@ -64,22 +64,12 @@ type PropsEntete = Omit<Props, 'mini' | 'style'> & {
   haut: number;
 };
 
-/**
- * Photo en tête d'écran. Si son haut est clair et calme, elle monte jusqu'en haut.
- * Sinon elle commence sous l'heure, sur une bande navy : l'heure reste toujours lisible.
- */
+/** Photo en tête d'écran : elle monte jusqu'en haut, et un fondu sombre garde l'heure lisible. */
 export function PhotoEntete({ haut, ...props }: PropsEntete) {
-  if (!props.photo || props.photo.hautClair) {
-    return (
-      <View>
-        <PhotoCadree {...props} />
-        <FonduHaut haut={haut} />
-      </View>
-    );
-  }
   return (
-    <View style={{ backgroundColor: MARQUE.navy, paddingTop: haut }}>
-      <PhotoCadree {...props} hauteur={props.hauteur - haut} />
+    <View>
+      <PhotoCadree {...props} />
+      <FonduHaut haut={haut} />
     </View>
   );
 }

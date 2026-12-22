@@ -9,7 +9,7 @@ import AfficheSortie from '../components/AfficheSortie';
 import BarreEtat from '../components/BarreEtat';
 import { usePlaceBarre } from '../components/BarreOnglets';
 import LigneSortie from '../components/LigneSortie';
-import PhotoCadree from '../components/PhotoCadree';
+import { PhotoEntete } from '../components/PhotoCadree';
 import Bouton from '../components/ui/Bouton';
 import BoutonRond from '../components/ui/BoutonRond';
 import Puce from '../components/ui/Puce';
@@ -166,7 +166,7 @@ export default function FeedScreen() {
         />
       ) : aucune ? (
         <>
-          <PhotoCadree photo={PHOTO_ACCUEIL} largeur={largeur} hauteur={Math.round(hauteurEcran * 0.46)} />
+          <PhotoEntete photo={PHOTO_ACCUEIL} largeur={largeur} hauteur={Math.round(hauteurEcran * 0.46)} haut={haut} />
           <View style={styles.vide}>
             <Texte variante="affiche" couleur="surAccent">Aucune sortie{'\n'}pour l’instant</Texte>
             <Texte variante="corps" couleur="surAccentDoux" style={styles.videTexte}>
