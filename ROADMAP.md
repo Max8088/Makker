@@ -54,7 +54,8 @@ migration écrite d'abord, appliquée après l'accord de Maxime.
 | ~~Captures App Store au format demandé, avec une phrase courte, et texte « Nouveautés »~~ (fait le 14/12/2026) | ~~moyen~~ |
 | ~~Build TestFlight~~ (1.2.0 build 12, testé par Maxime le 14/12/2026) ; Maxime soumet à Apple | petit |
 | ~~Appliquer la migration `20261214000100_avis.sql` (table `feedback`)~~ (appliquée par Maxime le 14/12/2026) | ~~petit~~ |
-| Remplacer la capture App Store de la carte par une vraie capture d'iPhone (la carte du banc d'essai est une imitation) | petit |
+| ~~Remplacer la capture App Store de la carte par une vraie capture d'iPhone~~ (fait le 22/12/2026) | ~~petit~~ |
+| Carte : au premier cadrage, laisser de la place sous les épingles du bas (elles peuvent se cacher derrière la flèche et « Autour de moi ») | petit |
 
 ### Phase 2 : fonctions inspirées de Rovent, dans cet ordre
 
