@@ -169,6 +169,9 @@ dans l'interface.
 - 14/12/2026 : la version 1.2.0 (build 12) est celle envoyée à Apple. « Noter Makker » ouvre la page d'avis de
   l'App Store (recommandation d'Apple pour un bouton), sans la fenêtre de note intégrée.
 - 14/12/2026 : la phase 2 est testée sur TestFlight en 1.3.0, sans toucher à la 1.2.0 envoyée à Apple.
+- 22/12/2026 : règle des photos. On ne montre que des gens qui font du sport ensemble, au moins deux : une
+  photo de sportif seul est contraire à la vision de Makker. Cinq photos ou plus par sport, en noir et blanc,
+  et une photo de fin de journée pour les footings du soir. Ajouter une photo : voir `scripts/photos.py`.
 - 22/12/2026 : la 1.3.0 (build 13) est testée par Maxime. Elle remplace la 1.2.0, jamais publiée, pour
   la prochaine publication sur l'App Store : seule la 1.3.0 montre l'adresse exacte aux inscrits.
 - 14/12/2026 : planche 9 (apparence claire) validée : Clair, Sombre ou Automatique dans les Réglages.

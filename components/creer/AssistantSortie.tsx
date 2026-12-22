@@ -161,7 +161,7 @@ export default function AssistantSortie({ sortie, onFermer, onEnregistree }: Pro
       {etape > 0 && b.lieu && (
         <Pressable style={styles.resume} onPress={() => aller(0)} accessibilityRole="button" accessibilityLabel={`${SPORTS[b.sport].nomLong}, ${texteLieu(b.lieu)}. Modifier`}>
           {etape === 1 && (
-            <PhotoCadree photo={photoDeSortie({ id: sortie?.id ?? '', sport: b.sport, titre: '', lieu: texteLieu(b.lieu), lieu_rencontre: '' })} sport={b.sport} largeur={largeur - MARGE * 2} hauteur={128} />
+            <PhotoCadree photo={photoDeSortie({ id: sortie?.id ?? '', sport: b.sport, heure: `${Math.floor(b.minutes / 60)}:00` })} sport={b.sport} largeur={largeur - MARGE * 2} hauteur={128} />
           )}
           <View style={styles.resumeTexte}>
             <Icone nom={SPORTS[b.sport].icone} taille={26} poids="gras" />
